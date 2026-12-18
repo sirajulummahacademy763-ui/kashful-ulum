@@ -24,39 +24,132 @@
     <button class="btn line" id="tab-records" onclick="switchAdminTab('records')" style="padding:10px 16px">Attendance &amp; Results</button>
   </div>
 
+  <!-- TAB 1: APPLICATIONS -->
   <div id="sec-apps">
     <h1 style="margin-top:0">Applications</h1>
     <div id="out"><p class="empty">Checking access...</p></div>
   </div>
 
+  <!-- TAB 2: STUDENTS & ROLES -->
   <div id="sec-students" class="hidden">
-    <h1 style="margin-top:0">Students &amp; Staff Roles</h1>
-    <div class="panel" style="max-width:100%">
-      <p style="color:#34476e;margin-top:0">Enrolled students and assigned portal roles (<b>admin</b>, <b>bursar</b>, <b>teacher</b>, or guardian) are stored in your Firestore database.</p>
-      <div class="row" style="margin-top:16px">
-        <a class="btn" href="apply.html">Open Admission Form</a>
-        <a class="btn line" href="https://console.firebase.google.com/project/kashful-ulum-college/firestore" target="_blank" rel="noopener">Manage in Firestore</a>
-      </div>
+    <h1 style="margin-top:0">Enroll Student</h1>
+    <div class="panel" style="max-width:100%;margin-bottom:24px">
+      <form id="studentForm">
+        <div class="row2">
+          <div class="field"><label for="stName">Student full name</label><input id="stName" required></div>
+          <div class="field"><label for="stAdm">Admission number</label><input id="stAdm" placeholder="e.g. KUC/2026/001" required></div>
+        </div>
+        <div class="row2">
+          <div class="field"><label for="stClass">Class</label><input id="stClass" required></div>
+          <div class="field"><label for="stGuardianUid">Parent/Guardian User UID (optional)</label><input id="stGuardianUid" placeholder="Paste UID from Firebase Auth"></div>
+        </div>
+        <button class="btn" type="submit">Add Student</button>
+        <div id="stMsg" class="msg hidden"></div>
+      </form>
     </div>
+
+    <h2>Assign Staff or Parent Role</h2>
+    <div class="panel" style="max-width:100%;margin-bottom:24px">
+      <form id="roleForm">
+        <div class="row2">
+          <div class="field"><label for="roleUid">User UID</label><input id="roleUid" placeholder="Paste UID from Firebase Auth" required></div>
+          <div class="field"><label for="roleEmail">User Email</label><input id="roleEmail" type="email" required></div>
+        </div>
+        <div class="row2">
+          <div class="field"><label for="roleName">Full Name</label><input id="roleName" required></div>
+          <div class="field">
+            <label for="roleType">Role</label>
+            <select id="roleType" required>
+              <option value="parent">parent</option>
+              <option value="teacher">teacher</option>
+              <option value="bursar">bursar</option>
+              <option value="admin">admin</option>
+            </select>
+          </div>
+        </div>
+        <button class="btn" type="submit">Save User Role</button>
+        <div id="roleMsg" class="msg hidden"></div>
+      </form>
+    </div>
+
+    <h2>Enrolled Students</h2>
+    <div id="studentsList"><p class="empty">Loading students...</p></div>
   </div>
 
+  <!-- TAB 3: FEES & INVOICES -->
   <div id="sec-fees" class="hidden">
-    <h1 style="margin-top:0">Fees &amp; Invoices</h1>
-    <div class="panel" style="max-width:100%">
-      <p style="color:#34476e;margin-top:0">Manage termly development levies, exam session fees, and madrasah book/material invoices under each student's record.</p>
-      <div class="row" style="margin-top:16px">
-        <a class="btn" href="https://console.firebase.google.com/project/kashful-ulum-college/firestore" target="_blank" rel="noopener">Open Student Invoices</a>
-      </div>
+    <h1 style="margin-top:0">Assign Fee Invoice</h1>
+    <div class="panel" style="max-width:100%;margin-bottom:24px">
+      <form id="feeForm">
+        <div class="row2">
+          <div class="field"><label for="feeStudent">Select Student</label><select id="feeStudent" required></select></div>
+          <div class="field"><label for="feeName">Fee Title</label><input id="feeName" placeholder="e.g. Term 1 Development Levy" required></div>
+        </div>
+        <div class="row2">
+          <div class="field">
+            <label for="feeGroup">Fee Category</label>
+            <select id="feeGroup">
+              <option value="Development fees">Development fees</option>
+              <option value="Exam fees">Exam fees</option>
+              <option value="Madrasah material fees">Madrasah material fees</option>
+            </select>
+          </div>
+          <div class="field"><label for="feeAmount">Amount (NGN)</label><input id="feeAmount" type="number" min="1" required></div>
+        </div>
+        <button class="btn" type="submit">Create Invoice</button>
+        <div id="feeMsg" class="msg hidden"></div>
+      </form>
     </div>
+
+    <h2>Student Invoices</h2>
+    <div id="invoicesList"><p class="empty">Select a student above to view or mark invoices paid.</p></div>
   </div>
 
+  <!-- TAB 4: ATTENDANCE & RESULTS -->
   <div id="sec-records" class="hidden">
-    <h1 style="margin-top:0">Attendance &amp; Results</h1>
+    <h1 style="margin-top:0">Record Attendance</h1>
+    <div class="panel" style="max-width:100%;margin-bottom:24px">
+      <form id="attForm">
+        <div class="row2">
+          <div class="field"><label for="attStudent">Select Student</label><select id="attStudent" required></select></div>
+          <div class="field"><label for="attDate">Session Date</label><input id="attDate" type="date" required></div>
+        </div>
+        <div class="field" style="max-width:300px">
+          <label for="attStatus">Status</label>
+          <select id="attStatus">
+            <option value="present">Present</option>
+            <option value="absent">Absent</option>
+          </select>
+        </div>
+        <button class="btn" type="submit">Save Attendance</button>
+        <div id="attMsg" class="msg hidden"></div>
+      </form>
+    </div>
+
+    <h2>Publish Term Result</h2>
     <div class="panel" style="max-width:100%">
-      <p style="color:#34476e;margin-top:0">Record session attendance and publish termly results for students and parents to view in the portal.</p>
-      <div class="row" style="margin-top:16px">
-        <a class="btn" href="https://console.firebase.google.com/project/kashful-ulum-college/firestore" target="_blank" rel="noopener">Open Attendance &amp; Results</a>
-      </div>
+      <form id="resForm">
+        <div class="row2">
+          <div class="field"><label for="resStudent">Select Student</label><select id="resStudent" required></select></div>
+          <div class="field"><label for="resSubject">Subject</label><input id="resSubject" placeholder="e.g. Quran Memorisation" required></div>
+        </div>
+        <div class="row2">
+          <div class="field"><label for="resTerm">Term</label><input id="resTerm" placeholder="e.g. First Term 2026" required></div>
+          <div class="field"><label for="resScore">Score (0 - 100)</label><input id="resScore" type="number" min="0" max="100" required></div>
+        </div>
+        <div class="row2">
+          <div class="field"><label for="resGrade">Grade</label><input id="resGrade" placeholder="e.g. A" required></div>
+          <div class="field">
+            <label for="resPublished">Visibility</label>
+            <select id="resPublished">
+              <option value="true">Published (Visible to parents)</option>
+              <option value="false">Draft (Hidden from parents)</option>
+            </select>
+          </div>
+        </div>
+        <button class="btn" type="submit">Save Result</button>
+        <div id="resMsg" class="msg hidden"></div>
+      </form>
     </div>
   </div>
 </div>
@@ -64,11 +157,9 @@
 <script type="module" src="js/admin.js"></script>
 <script>
 function switchAdminTab(name) {
-  const tabs = ['apps', 'students', 'fees', 'records'];
-  tabs.forEach(t => {
+  ['apps', 'students', 'fees', 'records'].forEach(t => {
     document.getElementById('sec-' + t).classList.toggle('hidden', t !== name);
-    const btn = document.getElementById('tab-' + t);
-    btn.className = (t === name) ? 'btn' : 'btn line';
+    document.getElementById('tab-' + t).className = (t === name) ? 'btn' : 'btn line';
   });
 }
 </script>
