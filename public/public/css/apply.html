@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Apply | Kashful Ulum College</title>
+<link rel="icon" href="assets/logo.jpg">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body style="background:#f4f7fd">
+<header class="top">
+  <a class="brand" href="index.html"><img src="assets/logo.jpg" alt="Kashful Ulum College logo"><span>Kashful Ulum Foundation</span></a>
+  <nav class="main"><a href="portal.html">Login</a></nav>
+</header>
+<div class="center" style="max-width:640px">
+  <div class="panel">
+    <h1 style="margin:0 0 6px;font-size:28px">Admission form</h1>
+    <p style="color:#34476e;margin:0 0 20px">Fill in the form. The office will review it and contact the parent or guardian.</p>
+    <form id="form">
+      <div class="row2">
+        <div class="field"><label for="fullName">Student full name</label><input id="fullName" maxlength="100" required></div>
+        <div class="field"><label for="dob">Date of birth</label><input id="dob" type="date" required></div>
+      </div>
+      <div class="row2">
+        <div class="field"><label for="guardianName">Parent or guardian name</label><input id="guardianName" maxlength="100" required></div>
+        <div class="field"><label for="guardianPhone">Parent or guardian phone</label><input id="guardianPhone" type="tel" maxlength="20" required></div>
+      </div>
+      <div class="row2">
+        <div class="field"><label for="guardianEmail">Parent or guardian email (for the portal login)</label><input id="guardianEmail" type="email" maxlength="120"></div>
+        <div class="field"><label for="className">Class applied for</label><input id="className" maxlength="60" required></div>
+      </div>
+      <button class="btn" id="submit" type="submit">Submit application</button>
+    </form>
+    <div id="msg" class="msg hidden"></div>
+  </div>
+</div>
+<script type="module" src="js/apply.js"></script>
+</body>
+</html>
