@@ -4,18 +4,73 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Admin | Kashful Ulum</title>
-<link rel="icon" href="assets/logo.jpg">
-<link rel="stylesheet" href="css/style.css">
+<link rel="icon" href="logo.jpg">
+<link rel="stylesheet" href="style.css">
 </head>
 <body style="background:#f4f7fd">
 <div class="bar">
-  <a class="brand" href="index.html"><img src="assets/logo.jpg" alt="" style="width:63px;height:42px;object-fit:contain"><span>Admin</span></a>
-  <a href="portal.html">Portal login</a>
+  <a class="brand" href="index.html"><img src="logo.jpg" alt="" style="width:63px;height:42px;object-fit:contain"><span>Kashful Ulum Admin</span></a>
+  <div style="display:flex;gap:14px;align-items:center">
+    <a href="apply.html">Admission form</a>
+    <a class="btn line" href="portal.html" style="padding:9px 16px">Portal</a>
+  </div>
 </div>
+
 <div class="wrap" style="padding:24px">
-  <h1 style="margin-top:0">Applications</h1>
-  <div id="out"><p class="empty">Checking access...</p></div>
+  <div style="display:flex;flex-wrap:wrap;gap:10px;margin-bottom:20px">
+    <button class="btn" id="tab-apps" onclick="switchAdminTab('apps')" style="padding:10px 16px">Applications</button>
+    <button class="btn line" id="tab-students" onclick="switchAdminTab('students')" style="padding:10px 16px">Students &amp; Roles</button>
+    <button class="btn line" id="tab-fees" onclick="switchAdminTab('fees')" style="padding:10px 16px">Fees &amp; Invoices</button>
+    <button class="btn line" id="tab-records" onclick="switchAdminTab('records')" style="padding:10px 16px">Attendance &amp; Results</button>
+  </div>
+
+  <div id="sec-apps">
+    <h1 style="margin-top:0">Applications</h1>
+    <div id="out"><p class="empty">Checking access...</p></div>
+  </div>
+
+  <div id="sec-students" class="hidden">
+    <h1 style="margin-top:0">Students &amp; Staff Roles</h1>
+    <div class="panel" style="max-width:100%">
+      <p style="color:#34476e;margin-top:0">Enrolled students and assigned portal roles (<b>admin</b>, <b>bursar</b>, <b>teacher</b>, or guardian) are stored in your Firestore database.</p>
+      <div class="row" style="margin-top:16px">
+        <a class="btn" href="apply.html">Open Admission Form</a>
+        <a class="btn line" href="https://console.firebase.google.com/project/kashful-ulum-college/firestore" target="_blank" rel="noopener">Manage in Firestore</a>
+      </div>
+    </div>
+  </div>
+
+  <div id="sec-fees" class="hidden">
+    <h1 style="margin-top:0">Fees &amp; Invoices</h1>
+    <div class="panel" style="max-width:100%">
+      <p style="color:#34476e;margin-top:0">Manage termly development levies, exam session fees, and madrasah book/material invoices under each student's record.</p>
+      <div class="row" style="margin-top:16px">
+        <a class="btn" href="https://console.firebase.google.com/project/kashful-ulum-college/firestore" target="_blank" rel="noopener">Open Student Invoices</a>
+      </div>
+    </div>
+  </div>
+
+  <div id="sec-records" class="hidden">
+    <h1 style="margin-top:0">Attendance &amp; Results</h1>
+    <div class="panel" style="max-width:100%">
+      <p style="color:#34476e;margin-top:0">Record session attendance and publish termly results for students and parents to view in the portal.</p>
+      <div class="row" style="margin-top:16px">
+        <a class="btn" href="https://console.firebase.google.com/project/kashful-ulum-college/firestore" target="_blank" rel="noopener">Open Attendance &amp; Results</a>
+      </div>
+    </div>
+  </div>
 </div>
+
 <script type="module" src="js/admin.js"></script>
+<script>
+function switchAdminTab(name) {
+  const tabs = ['apps', 'students', 'fees', 'records'];
+  tabs.forEach(t => {
+    document.getElementById('sec-' + t).classList.toggle('hidden', t !== name);
+    const btn = document.getElementById('tab-' + t);
+    btn.className = (t === name) ? 'btn' : 'btn line';
+  });
+}
+</script>
 </body>
 </html>
