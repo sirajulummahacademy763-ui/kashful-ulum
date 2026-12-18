@@ -13,7 +13,7 @@
   <a class="brand" href="index.html"><img src="logo.jpg" alt="Kashful Ulum College logo"><span>Kashful Ulum Foundation</span></a>
   <nav class="main">
     <a href="#parts">The Foundation</a>
-    <a href="#college">College</a>
+    <a href="#college" onclick="showCollege()">College</a>
     <a class="btn" href="portal.html">Student and parent login</a>
   </nav>
 </header>
@@ -34,11 +34,11 @@
   <div class="wrap">
     <h2>Three parts, one Foundation</h2>
     <div class="cards">
-      <a class="card main" href="#college" style="display:block;text-decoration:none;color:inherit">
+      <div class="card main" onclick="toggleCollege()" style="cursor:pointer">
         <div class="tag">FOR MADRASAH STUDENTS</div>
         <h3>Kashful Ulum College</h3>
         <p>Admission form, fees, attendance, results and certificates, all in one portal for students, parents and teachers.</p>
-      </a>
+      </div>
       <div class="card">
         <div class="tag">OPEN TO EVERYONE</div>
         <h3>Da'wah</h3>
@@ -55,7 +55,7 @@
   </div>
 </section>
 
-<section class="block" id="college">
+<section class="block" id="college" style="display:none">
   <div class="wrap">
     <h2>Inside the College portal</h2>
     <div class="mods">
@@ -71,5 +71,21 @@
 </section>
 
 <footer><div class="wrap">Kashful Ulum Foundation · RC 9349315 · Kashful Ulum College, Offa, Kwara State, Nigeria</div></footer>
+
+<script>
+function showCollege() {
+  const sec = document.getElementById('college');
+  sec.style.display = 'block';
+  sec.scrollIntoView({ behavior: 'smooth' });
+}
+function toggleCollege() {
+  const sec = document.getElementById('college');
+  if (sec.style.display === 'none') {
+    showCollege();
+  } else {
+    sec.style.display = 'none';
+  }
+}
+</script>
 </body>
 </html>
