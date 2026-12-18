@@ -1,6 +1,6 @@
 import { auth, db, fmt, h } from "./firebase.js";
 import { onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
-import { collection, query, orderBy, getDocs, doc, getDoc, addDoc, setDoc, updateDoc, arrayUnion }
+import { collection, query, where, orderBy, getDocs, doc, getDoc, addDoc, setDoc, updateDoc, arrayUnion }
   from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 
 const $ = (id) => document.getElementById(id);
@@ -37,6 +37,7 @@ async function loadApplications() {
       if (s === "approved") {
         $("stName").value = a.fullName || "";
         $("stClass").value = a.className || "";
+        $("stGuardianEmail").value = a.guardianEmail || "";
         window.switchAdminTab("students");
         notify("stMsg", "Application approved! Complete the admission number below to enroll the student.", true);
       }
@@ -59,18 +60,20 @@ async function loadStudents() {
   const list = h("div", { class: "list" });
   if (!allStudents.length) list.append(h("p", { class: "empty" }, "No enrolled students yet."));
   allStudents.forEach((s) => {
-    const linkBtn = h("button", { class: "btn line", style: "padding:8px 12px" }, "Link Parent UID");
+    const linkBtn = h("button", { class: "btn line", style: "padding:8px 12px" }, "Link Parent Email");
     linkBtn.onclick = async () => {
-      const uid = prompt(`Enter Parent User UID to link to ${s.name}:`);
-      if (!uid || !uid.trim()) return;
-      await updateDoc(doc(db, "students", s.id), { guardianUids: arrayUnion(uid.trim()) });
-      alert("Parent linked successfully!");
+      const email = prompt(`Enter Parent Email to link to ${s.name}:`);
+      if (!email || !email.trim()) return;
+      const clean = email.trim().toLowerCase();
+      await updateDoc(doc(db, "students", s.id), { guardianEmails: arrayUnion(clean) });
+      alert(`Linked ${clean} to ${s.name}!`);
       loadStudents();
     };
+    const linked = s.guardianEmails || [];
     list.append(h("div", { class: "item" },
       h("div", {}, h("b", {}, s.name),
         h("small", {}, `Class: ${s.className || "-"} · Adm No: ${s.admissionNo || "-"}`),
-        h("small", {}, `Linked Parents: ${(s.guardianUids || []).length}`)),
+        h("small", {}, linked.length ? `Parent: ${linked.join(", ")}` : `Linked Accounts: ${(s.guardianUids || []).length}`)),
       linkBtn));
   });
   $("studentsList").replaceChildren(list);
@@ -87,12 +90,13 @@ async function loadStudents() {
 $("studentForm").addEventListener("submit", async (e) => {
   e.preventDefault();
   try {
-    const uid = $("stGuardianUid").value.trim();
+    const email = $("stGuardianEmail").value.trim().toLowerCase();
     await addDoc(collection(db, "students"), {
       name: $("stName").value.trim(),
       admissionNo: $("stAdm").value.trim(),
       className: $("stClass").value.trim(),
-      guardianUids: uid ? [uid] : []
+      guardianEmails: email ? [email] : [],
+      guardianUids: []
     });
     $("studentForm").reset();
     notify("stMsg", "Student enrolled successfully!", true);
@@ -104,16 +108,20 @@ $("studentForm").addEventListener("submit", async (e) => {
 
 $("roleForm").addEventListener("submit", async (e) => {
   e.preventDefault();
+  const email = $("roleEmail").value.trim().toLowerCase();
+  const name = $("roleName").value.trim();
+  const role = $("roleType").value;
+
   try {
-    await setDoc(doc(db, "users", $("roleUid").value.trim()), {
-      email: $("roleEmail").value.trim(),
-      name: $("roleName").value.trim(),
-      role: $("roleType").value
-    }, { merge: true });
+    await setDoc(doc(db, "invites", email), { email, name, role });
+    const existing = await getDocs(query(collection(db, "users"), where("email", "==", email)));
+    for (const u of existing.docs) {
+      await updateDoc(doc(db, "users", u.id), { name, role });
+    }
     $("roleForm").reset();
-    notify("roleMsg", "User role saved successfully!", true);
+    notify("roleMsg", `Saved! ${email} can now go to the portal and create their own password.`, true);
   } catch {
-    notify("roleMsg", "Could not save user role.", false);
+    notify("roleMsg", "Could not save role. Make sure Firestore rules are updated.", false);
   }
 });
 
