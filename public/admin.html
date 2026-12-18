@@ -41,33 +41,31 @@
         </div>
         <div class="row2">
           <div class="field"><label for="stClass">Class</label><input id="stClass" required></div>
-          <div class="field"><label for="stGuardianUid">Parent/Guardian User UID (optional)</label><input id="stGuardianUid" placeholder="Paste UID from Firebase Auth"></div>
+          <div class="field"><label for="stGuardianEmail">Parent/Guardian Email (optional)</label><input id="stGuardianEmail" type="email" placeholder="parent@example.com"></div>
         </div>
         <button class="btn" type="submit">Add Student</button>
         <div id="stMsg" class="msg hidden"></div>
       </form>
     </div>
 
-    <h2>Assign Staff or Parent Role</h2>
+    <h2>Assign Staff or Parent Role (By Email)</h2>
     <div class="panel" style="max-width:100%;margin-bottom:24px">
+      <p style="color:#34476e;margin-top:0">Enter their email and role. They will create their own password on the portal login page.</p>
       <form id="roleForm">
         <div class="row2">
-          <div class="field"><label for="roleUid">User UID</label><input id="roleUid" placeholder="Paste UID from Firebase Auth" required></div>
-          <div class="field"><label for="roleEmail">User Email</label><input id="roleEmail" type="email" required></div>
-        </div>
-        <div class="row2">
+          <div class="field"><label for="roleEmail">User Email</label><input id="roleEmail" type="email" placeholder="user@example.com" required></div>
           <div class="field"><label for="roleName">Full Name</label><input id="roleName" required></div>
-          <div class="field">
-            <label for="roleType">Role</label>
-            <select id="roleType" required>
-              <option value="parent">parent</option>
-              <option value="teacher">teacher</option>
-              <option value="bursar">bursar</option>
-              <option value="admin">admin</option>
-            </select>
-          </div>
         </div>
-        <button class="btn" type="submit">Save User Role</button>
+        <div class="field" style="max-width:300px">
+          <label for="roleType">Role</label>
+          <select id="roleType" required>
+            <option value="parent">parent</option>
+            <option value="teacher">teacher</option>
+            <option value="bursar">bursar</option>
+            <option value="admin">admin</option>
+          </select>
+        </div>
+        <button class="btn" type="submit">Save Role</button>
         <div id="roleMsg" class="msg hidden"></div>
       </form>
     </div>
