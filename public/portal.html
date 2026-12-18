@@ -12,14 +12,15 @@
 <div id="login" class="center hidden">
   <div class="panel">
     <img src="logo.jpg" alt="Kashful Ulum College logo" style="width:120px;height:80px;object-fit:contain;display:block;margin:0 auto 12px">
-    <h1 style="text-align:center;font-size:26px;margin:0 0 6px">College portal</h1>
-    <p style="text-align:center;color:#34476e;margin:0 0 20px">For enrolled students, parents, teachers and staff.</p>
+    <h1 id="authTitle" style="text-align:center;font-size:26px;margin:0 0 6px">College portal</h1>
+    <p id="authSub" style="text-align:center;color:#34476e;margin:0 0 20px">For enrolled students, parents, teachers and staff.</p>
     <form id="loginForm">
       <div class="field"><label for="email">Email</label><input id="email" type="email" autocomplete="username" required></div>
-      <div class="field"><label for="password">Password</label><input id="password" type="password" autocomplete="current-password" required></div>
-      <button class="btn" style="width:100%" type="submit">Login</button>
+      <div class="field"><label for="password" id="passLabel">Password</label><input id="password" type="password" autocomplete="current-password" minlength="6" required></div>
+      <button class="btn" id="authBtn" style="width:100%" type="submit">Login</button>
     </form>
-    <p style="text-align:center;margin:16px 0 0"><a href="#" id="forgot">Forgot password?</a></p>
+    <p style="text-align:center;margin:16px 0 0"><a href="#" id="toggleMode"><b>First time here? Create your password</b></a></p>
+    <p style="text-align:center;margin:10px 0 0"><a href="#" id="forgot">Forgot password?</a></p>
     <div id="loginMsg" class="msg err hidden"></div>
     <p style="text-align:center;margin:16px 0 0"><a href="index.html">Back to the Foundation home</a></p>
   </div>
