@@ -4,162 +4,18 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Admin | Kashful Ulum</title>
-<link rel="icon" href="logo.jpg">
-<link rel="stylesheet" href="style.css">
+<link rel="icon" href="assets/logo.jpg">
+<link rel="stylesheet" href="css/style.css">
 </head>
 <body style="background:#f4f7fd">
 <div class="bar">
-  <a class="brand" href="index.html"><img src="logo.jpg" alt="" style="width:63px;height:42px;object-fit:contain"><span>Kashful Ulum Admin</span></a>
-  <div style="display:flex;gap:14px;align-items:center">
-    <a href="apply.html">Admission form</a>
-    <a class="btn line" href="portal.html" style="padding:9px 16px">Portal</a>
-  </div>
+  <a class="brand" href="index.html"><img src="assets/logo.jpg" alt="" style="width:63px;height:42px;object-fit:contain"><span>Admin</span></a>
+  <a href="portal.html">Portal login</a>
 </div>
-
 <div class="wrap" style="padding:24px">
-  <div style="display:flex;flex-wrap:wrap;gap:10px;margin-bottom:20px">
-    <button class="btn" id="tab-apps" onclick="switchAdminTab('apps')" style="padding:10px 16px">Applications</button>
-    <button class="btn line" id="tab-students" onclick="switchAdminTab('students')" style="padding:10px 16px">Students &amp; Roles</button>
-    <button class="btn line" id="tab-fees" onclick="switchAdminTab('fees')" style="padding:10px 16px">Fees &amp; Invoices</button>
-    <button class="btn line" id="tab-records" onclick="switchAdminTab('records')" style="padding:10px 16px">Attendance &amp; Results</button>
-  </div>
-
-  <!-- TAB 1: APPLICATIONS -->
-  <div id="sec-apps">
-    <h1 style="margin-top:0">Applications</h1>
-    <div id="out"><p class="empty">Checking access...</p></div>
-  </div>
-
-  <!-- TAB 2: STUDENTS & ROLES -->
-  <div id="sec-students" class="hidden">
-    <h1 style="margin-top:0">Enroll Student</h1>
-    <div class="panel" style="max-width:100%;margin-bottom:24px">
-      <form id="studentForm">
-        <div class="row2">
-          <div class="field"><label for="stName">Student full name</label><input id="stName" required></div>
-          <div class="field"><label for="stAdm">Admission number</label><input id="stAdm" placeholder="e.g. KUC/2026/001" required></div>
-        </div>
-        <div class="row2">
-          <div class="field"><label for="stClass">Class</label><input id="stClass" required></div>
-          <div class="field"><label for="stGuardianEmail">Parent/Guardian Email (optional)</label><input id="stGuardianEmail" type="email" placeholder="parent@example.com"></div>
-        </div>
-        <button class="btn" type="submit">Add Student</button>
-        <div id="stMsg" class="msg hidden"></div>
-      </form>
-    </div>
-
-    <h2>Assign Staff or Parent Role (By Email)</h2>
-    <div class="panel" style="max-width:100%;margin-bottom:24px">
-      <p style="color:#34476e;margin-top:0">Enter their email and role. They will create their own password on the portal login page.</p>
-      <form id="roleForm">
-        <div class="row2">
-          <div class="field"><label for="roleEmail">User Email</label><input id="roleEmail" type="email" placeholder="user@example.com" required></div>
-          <div class="field"><label for="roleName">Full Name</label><input id="roleName" required></div>
-        </div>
-        <div class="field" style="max-width:300px">
-          <label for="roleType">Role</label>
-          <select id="roleType" required>
-            <option value="parent">parent</option>
-            <option value="teacher">teacher</option>
-            <option value="bursar">bursar</option>
-            <option value="admin">admin</option>
-          </select>
-        </div>
-        <button class="btn" type="submit">Save Role</button>
-        <div id="roleMsg" class="msg hidden"></div>
-      </form>
-    </div>
-
-    <h2>Enrolled Students</h2>
-    <div id="studentsList"><p class="empty">Loading students...</p></div>
-  </div>
-
-  <!-- TAB 3: FEES & INVOICES -->
-  <div id="sec-fees" class="hidden">
-    <h1 style="margin-top:0">Assign Fee Invoice</h1>
-    <div class="panel" style="max-width:100%;margin-bottom:24px">
-      <form id="feeForm">
-        <div class="row2">
-          <div class="field"><label for="feeStudent">Select Student</label><select id="feeStudent" required></select></div>
-          <div class="field"><label for="feeName">Fee Title</label><input id="feeName" placeholder="e.g. Term 1 Development Levy" required></div>
-        </div>
-        <div class="row2">
-          <div class="field">
-            <label for="feeGroup">Fee Category</label>
-            <select id="feeGroup">
-              <option value="Development fees">Development fees</option>
-              <option value="Exam fees">Exam fees</option>
-              <option value="Madrasah material fees">Madrasah material fees</option>
-            </select>
-          </div>
-          <div class="field"><label for="feeAmount">Amount (NGN)</label><input id="feeAmount" type="number" min="1" required></div>
-        </div>
-        <button class="btn" type="submit">Create Invoice</button>
-        <div id="feeMsg" class="msg hidden"></div>
-      </form>
-    </div>
-
-    <h2>Student Invoices</h2>
-    <div id="invoicesList"><p class="empty">Select a student above to view or mark invoices paid.</p></div>
-  </div>
-
-  <!-- TAB 4: ATTENDANCE & RESULTS -->
-  <div id="sec-records" class="hidden">
-    <h1 style="margin-top:0">Record Attendance</h1>
-    <div class="panel" style="max-width:100%;margin-bottom:24px">
-      <form id="attForm">
-        <div class="row2">
-          <div class="field"><label for="attStudent">Select Student</label><select id="attStudent" required></select></div>
-          <div class="field"><label for="attDate">Session Date</label><input id="attDate" type="date" required></div>
-        </div>
-        <div class="field" style="max-width:300px">
-          <label for="attStatus">Status</label>
-          <select id="attStatus">
-            <option value="present">Present</option>
-            <option value="absent">Absent</option>
-          </select>
-        </div>
-        <button class="btn" type="submit">Save Attendance</button>
-        <div id="attMsg" class="msg hidden"></div>
-      </form>
-    </div>
-
-    <h2>Publish Term Result</h2>
-    <div class="panel" style="max-width:100%">
-      <form id="resForm">
-        <div class="row2">
-          <div class="field"><label for="resStudent">Select Student</label><select id="resStudent" required></select></div>
-          <div class="field"><label for="resSubject">Subject</label><input id="resSubject" placeholder="e.g. Quran Memorisation" required></div>
-        </div>
-        <div class="row2">
-          <div class="field"><label for="resTerm">Term</label><input id="resTerm" placeholder="e.g. First Term 2026" required></div>
-          <div class="field"><label for="resScore">Score (0 - 100)</label><input id="resScore" type="number" min="0" max="100" required></div>
-        </div>
-        <div class="row2">
-          <div class="field"><label for="resGrade">Grade</label><input id="resGrade" placeholder="e.g. A" required></div>
-          <div class="field">
-            <label for="resPublished">Visibility</label>
-            <select id="resPublished">
-              <option value="true">Published (Visible to parents)</option>
-              <option value="false">Draft (Hidden from parents)</option>
-            </select>
-          </div>
-        </div>
-        <button class="btn" type="submit">Save Result</button>
-        <div id="resMsg" class="msg hidden"></div>
-      </form>
-    </div>
-  </div>
+  <h1 style="margin-top:0">Applications</h1>
+  <div id="out"><p class="empty">Checking access...</p></div>
 </div>
-
 <script type="module" src="js/admin.js"></script>
-<script>
-function switchAdminTab(name) {
-  ['apps', 'students', 'fees', 'records'].forEach(t => {
-    document.getElementById('sec-' + t).classList.toggle('hidden', t !== name);
-    document.getElementById('tab-' + t).className = (t === name) ? 'btn' : 'btn line';
-  });
-}
-</script>
 </body>
 </html>
