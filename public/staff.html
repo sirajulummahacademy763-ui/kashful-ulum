@@ -104,6 +104,12 @@ footer{background:var(--deep);color:#c9d6f5;padding:32px 24px;font-size:14px}
   <div style="display:flex;gap:14px;align-items:center;flex-wrap:wrap"><span id="who"></span><button class="btn line" id="logout" style="padding:9px 16px">Logout</button></div>
 </div>
 <div class="wrap" style="padding:20px"><div id="root"><p class="empty">Checking access...</p></div></div>
-<script type="module" src="js/staff.js"></script>
+<div id="fatal" class="hidden" style="margin:20px;padding:14px;background:#fde2e2;color:#7f1d1d;border-radius:8px;font-weight:600;word-break:break-word"></div>
+<script>
+function showFatal(t){var e=document.getElementById("fatal");e.textContent=t;e.className="";}
+addEventListener("error",function(ev){showFatal("Page error: "+(ev.message||"a file could not load")+(ev.filename?" ("+ev.filename.split("/").slice(-2).join("/")+")":""));});
+addEventListener("unhandledrejection",function(ev){showFatal("Page error: "+(ev.reason&&ev.reason.message||ev.reason));});
+</script>
+<script type="module" src="js/staff.js" onerror="showFatal('File missing: js/staff.js (or a file it needs) was not uploaded to GitHub.')"></script>
 </body>
 </html>
