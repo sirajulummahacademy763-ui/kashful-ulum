@@ -2,7 +2,8 @@ import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/fireba
 import { getAuth } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
 import { getFirestore } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 import { getFunctions } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-functions.js";
-import { firebaseConfig, functionsRegion } from "./firebase-config.js";
+import * as cfg from "./firebase-config.js";
+const firebaseConfig = cfg.firebaseConfig, functionsRegion = cfg.functionsRegion || "us-central1";
 
 export const app = initializeApp(firebaseConfig);
 export const auth = getAuth(app);
