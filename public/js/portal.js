@@ -17,7 +17,8 @@ $("loginForm").addEventListener("submit", async (e) => {
   try {
     await signInWithEmailAndPassword(auth, $("email").value.trim(), $("password").value);
   } catch (err) {
-    showMsg("Wrong email or password.");
+    const bad = ["auth/invalid-credential", "auth/wrong-password", "auth/user-not-found", "auth/invalid-email"];
+    showMsg(bad.includes(err.code) ? "Wrong email or password." : "Login problem: " + (err.code || err.message));
   }
 });
 
