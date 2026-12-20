@@ -1,3 +1,5 @@
+import { qrSvg } from "./qr.js";
+
 // Certificate templates, field rules, date formatting and rendering. No libraries.
 
 export const LEVELS = {
@@ -88,7 +90,19 @@ export async function renderCertificate(box, c, { issued = false } = {}) {
   }
 
   root.querySelectorAll("[data-seal]").forEach((i) => { i.style.visibility = issued ? "visible" : "hidden"; });
-  root.querySelectorAll("[data-qr]").forEach((i) => { i.style.visibility = "hidden"; }); // real QR comes with the verify page
+  // The QR code opens verify.html for this certificate. Only issued certificates get one.
+  const qr = root.querySelector("[data-qr]");
+  if (qr) {
+    if (issued && c.id) {
+      const url = new URL("verify.html?c=" + encodeURIComponent(c.id), location.href).href;
+      const dark = qr.querySelector("g[fill]")?.getAttribute("fill") || "#000000";
+      const tmp = document.createElement("div");
+      tmp.innerHTML = qrSvg(url, { size: 84, dark });   // our own SVG text, no user data inside
+      const svg = tmp.firstElementChild;
+      svg.setAttribute("style", "display:block;flex:none");
+      qr.replaceWith(svg);
+    } else qr.style.visibility = "hidden";
+  }
 
   if (!issued) {
     const m = document.createElement("div");
@@ -153,4 +167,10 @@ export async function printCertificate(c, opts) {
   const done = () => { document.title = old; area.replaceChildren(); removeEventListener("afterprint", done); };
   addEventListener("afterprint", done);
   setTimeout(() => window.print(), 150);
+}
+
+// The few facts anyone may see when they scan the QR code (nothing else is public).
+export function publicFields(c, extra = {}) {
+  return { nameEn: c.nameEn || "", nameAr: c.nameAr || "", level: c.level, certNo: c.certNo || "", batch: c.batch || "",
+    grade: c.grade || "", session: c.session || "", issueDate: c.issueDate || "", hijriAdjust: Number(c.hijriAdjust || 0), valid: true, ...extra };
 }

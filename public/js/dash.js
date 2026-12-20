@@ -1,9 +1,9 @@
 // Shared parts of the Founder, Dean and Staff dashboards.
 import { auth, db, h } from "./firebase.js";
 import { onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
-import { collection, query, where, orderBy, limit, getDocs, doc, getDoc, addDoc, updateDoc, runTransaction, serverTimestamp }
+import { collection, query, where, orderBy, limit, getDocs, doc, getDoc, addDoc, updateDoc, setDoc, runTransaction, serverTimestamp }
   from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
-import { LEVELS, GRADES, CONTENT_KEYS, missingFields, showScaled, printCertificate, todayISO } from "./cert.js";
+import { LEVELS, GRADES, CONTENT_KEYS, missingFields, showScaled, printCertificate, todayISO, publicFields } from "./cert.js";
 
 export { h, db, auth };
 export const $ = (id) => document.getElementById(id);
@@ -117,7 +117,7 @@ export async function loadCertificates(ctx) {
 
 export function certList(items, actions, { showStaff = true } = {}) {
   const status = h("select", { "aria-label": "Filter by status" }, h("option", { value: "" }, "All statuses"),
-    ["draft", "submitted", "reviewed", "returned", "issued"].map((s) => h("option", { value: s }, s)));
+    ["draft", "submitted", "reviewed", "returned", "issued", "revoked"].map((s) => h("option", { value: s }, s)));
   const search = h("input", { type: "search", placeholder: "Search by name or number", "aria-label": "Search" });
   const out = h("div", { class: "list" });
   const draw = () => {
@@ -169,9 +169,12 @@ async function openIssue(ctx, c, refresh) {
         if (cur.data().status === "issued") throw new Error("Already issued.");
         const n = ((await tx.get(counter)).data()?.n || 0) + 1;
         tx.set(counter, { n });
-        tx.update(ref, { status: "issued", certNo: `KUC/${code}/${year}/${String(n).padStart(4, "0")}`,
+        const certNo = `KUC/${code}/${year}/${String(n).padStart(4, "0")}`;
+        tx.update(ref, { status: "issued", certNo,
           issueDate: date.value, hijriAdjust: Number(adj.value), issuedAt: serverTimestamp(), issuedBy: ctx.uid,
           issuedByName: ctx.name, updatedAt: serverTimestamp() });
+        // The public record that the QR code opens.
+        tx.set(doc(db, "verify", c.id), publicFields({ ...c, certNo, issueDate: date.value, hijriAdjust: Number(adj.value) }));
       });
       document.querySelectorAll(".modal").forEach((m) => m.remove());
       refresh();
@@ -186,7 +189,21 @@ async function openIssue(ctx, c, refresh) {
 }
 
 export function printBtn(c) {
-  return h("button", { class: "btn", onclick: () => printCertificate(c, { issued: true }) }, "Print / PDF");
+  return h("button", { class: "btn", onclick: async () => {
+    // Make sure the public record behind the QR code exists (also fixes certificates issued earlier).
+    try { await setDoc(doc(db, "verify", c.id), publicFields(c)); } catch (e) { alert("Could not save the QR record: " + e.message); return; }
+    printCertificate(c, { issued: true });
+  } }, "Print / PDF");
+}
+
+// Withdraws an issued certificate: scanning its QR then says it is no longer valid.
+export function revokeBtn(c, refresh) {
+  return h("button", { class: "btn line", onclick: async () => {
+    if (!confirm(`Withdraw the certificate of ${c.nameEn}? Its QR code will say it is no longer valid.`)) return;
+    await updateDoc(doc(db, "certificates", c.id), { status: "revoked", updatedAt: serverTimestamp() });
+    await setDoc(doc(db, "verify", c.id), { valid: false }, { merge: true });
+    refresh();
+  } }, "Withdraw");
 }
 
 export const refreshable = (box, draw) => async () => { box.replaceChildren(h("p", { class: "empty" }, "Loading...")); await draw(); };

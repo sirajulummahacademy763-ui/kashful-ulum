@@ -1,4 +1,4 @@
-import { h, db, $, guard, tabs, stat, certForm, certList, viewBtn, returnBtn, issueBtn, printBtn, loadCertificates } from "./dash.js";
+import { h, db, $, guard, tabs, stat, certForm, certList, viewBtn, returnBtn, issueBtn, printBtn, revokeBtn, loadCertificates } from "./dash.js";
 import { initializeApp, getApps } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
 import { getAuth, createUserWithEmailAndPassword, signOut, sendPasswordResetEmail } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
 import { collection, query, where, getDocs, doc, setDoc, updateDoc, deleteDoc, serverTimestamp }
@@ -29,7 +29,7 @@ guard(["founder"], (ctx) => {
     } else if (tab === "certs") {
       body.append(h("div", { style: "margin-bottom:14px" }, h("button", { class: "btn", onclick: () => { editing = null; tab = "new"; draw(); } }, "New certificate")),
         certList(items, (c) => [viewBtn(c),
-          c.status === "issued" ? printBtn(c) : [
+          c.status === "issued" ? [printBtn(c), revokeBtn(c, refresh)] : c.status === "revoked" ? "" : [
             ["submitted", "reviewed"].includes(c.status) ? issueBtn(ctx, c, refresh) : "",
             h("button", { class: "btn line", onclick: () => { editing = c; draw(); } }, "Edit"),
             ["submitted", "reviewed"].includes(c.status) ? returnBtn(c, refresh) : ""]]));
