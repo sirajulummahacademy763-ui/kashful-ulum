@@ -1,3 +1,4 @@
+import { LEVELS } from "./cert.js";
 import { h, $, guard, tabs, stat, certForm, certList, viewBtn, loadCertificates, previewModal } from "./dash.js";
 
 guard(["staff"], (ctx) => {
@@ -8,9 +9,12 @@ guard(["staff"], (ctx) => {
     const items = await loadCertificates(ctx);
     const body = h("div");
     const go = (t) => { tab = t; editing = null; draw(); };
+    const mine = ctx.profile.levels || [];
     const head = [h("h1", { style: "margin:0 0 14px" }, `Welcome, ${ctx.name}`),
+      mine.length ? h("p", { style: "color:#34476e;margin:0 0 14px" }, "You teach: " + mine.map((k) => LEVELS[k]?.label || k).join(", "))
+                  : h("p", { class: "msg err" }, "The Founder has not given you a class level yet, so you cannot write certificates. Please ask the Founder."),
       tabs([["mine", "My certificates"], ["new", "New certificate"]], editing ? "new" : tab, go)];
-    if (tab === "new" || editing) {
+    if ((tab === "new" || editing) && mine.length) {
       body.append(certForm(ctx, editing, () => go("mine")));
     } else {
       const n = (s) => items.filter((c) => c.status === s).length;

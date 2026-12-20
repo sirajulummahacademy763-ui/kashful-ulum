@@ -36,7 +36,7 @@ guard(["dean"], (ctx) => {
     } else if (tab === "teachers") {
       body.append(h("div", { class: "list" }, staff.length ? staff.map((s) => {
         const mine = items.filter((c) => c.createdBy === s.id);
-        return h("div", { class: "item" }, h("div", {}, h("b", {}, s.name || s.email), h("small", {}, s.email || "")),
+        return h("div", { class: "item" }, h("div", {}, h("b", {}, s.name || s.email), h("small", {}, s.email || ""), h("small", {}, (s.levels || []).length ? "Teaches: " + s.levels.join(", ") : "No level assigned")),
           h("div", {}, h("small", {}, `${mine.length} certificates · ${mine.filter((c) => c.status === "issued").length} issued`),
             s.active === false ? h("small", { class: "bad-t" }, "Account off") : ""));
       }) : h("p", { class: "empty" }, "No staff accounts yet. The Founder creates them.")));

@@ -4,6 +4,7 @@ import { getAuth, createUserWithEmailAndPassword, signOut, sendPasswordResetEmai
 import { collection, query, where, getDocs, doc, setDoc, updateDoc, deleteDoc, serverTimestamp }
   from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 import { firebaseConfig } from "./firebase-config.js";
+import { LEVELS } from "./cert.js";
 import { auth } from "./firebase.js";
 
 // A second Firebase app lets the Founder create an account without being logged out.
@@ -45,26 +46,37 @@ guard(["founder"], (ctx) => {
   draw();
 });
 
+// Which class levels a teacher may write certificates for.
+const levelBoxes = (selected = []) => h("div", { class: "lvls", style: "display:flex;flex-wrap:wrap;gap:8px 18px" },
+  Object.entries(LEVELS).map(([k, v]) => h("label", { style: "display:flex;gap:8px;align-items:center;font-weight:600" },
+    h("input", { type: "checkbox", value: k, ...(selected.includes(k) ? { checked: "" } : {}), style: "width:22px;height:22px" }), v.label)));
+const pickedLevels = (box) => [...box.querySelectorAll("input:checked")].map((i) => i.value);
+
 async function accountsPanel(ctx, refresh) {
   const snap = await getDocs(query(collection(db, "users"), where("role", "in", ["dean", "staff", "teacher"])));
   const users = snap.docs.map((d) => ({ id: d.id, ...d.data() }));
   const msg = h("div", { class: "msg ok hidden" });
   const say = (t, ok) => { msg.textContent = t; msg.className = "msg " + (ok ? "ok" : "err"); };
   const f = (id, label, attrs = {}) => h("div", { class: "field" }, h("label", { for: id }, label), h("input", { id, ...attrs }));
-  const role = h("select", { id: "arole" }, h("option", { value: "staff" }, "Staff (teacher)"), h("option", { value: "dean" }, "Dean"));
+  const role = h("select", { id: "arole", onchange: () => { lvlField.style.display = role.value === "staff" ? "" : "none"; } },
+    h("option", { value: "staff" }, "Staff (teacher)"), h("option", { value: "dean" }, "Dean"));
+  const lvlBox = levelBoxes();
+  const lvlField = h("div", { class: "field" }, h("label", {}, "Teaches (choose one or more)"), lvlBox);
   const form = h("form", { class: "panel", onsubmit: async (e) => {
     e.preventDefault();
     const g = (id) => form.querySelector("#" + id).value.trim();
     const name = g("aname"), email = g("aemail"), pass = form.querySelector("#apass").value;
     if (pass.length < 8) return say("The temporary password needs at least 8 characters.", false);
+    const levels = role.value === "staff" ? pickedLevels(lvlBox) : [];
+    if (role.value === "staff" && !levels.length) return say("Choose at least one level this teacher teaches: Primary, Junior or Senior.", false);
     btn.disabled = true;
     try {
       const sa = secondary();
       const cred = await createUserWithEmailAndPassword(sa, email, pass);
       await signOut(sa);
-      await setDoc(doc(db, "users", cred.user.uid), { name, email, role: role.value, active: true, createdAt: serverTimestamp(), createdBy: ctx.uid });
+      await setDoc(doc(db, "users", cred.user.uid), { name, email, role: role.value, ...(role.value === "staff" ? { levels } : {}), active: true, createdAt: serverTimestamp(), createdBy: ctx.uid });
       say(`Account created for ${name}. Give them the email and the temporary password; they can use "Forgot password" to choose their own.`, true);
-      form.reset(); setTimeout(refresh, 1800);
+      form.reset(); lvlBox.querySelectorAll("input").forEach((i) => (i.checked = false)); setTimeout(refresh, 1800);
     } catch (err) {
       say(err.code === "auth/email-already-in-use" ? "That email already has an account." : "Could not create the account: " + err.message, false);
     }
@@ -74,15 +86,31 @@ async function accountsPanel(ctx, refresh) {
     h("p", { style: "color:#34476e;margin:0 0 14px" }, "Only you can create Dean and Staff accounts."),
     h("div", { class: "row2" }, f("aname", "Full name", { required: "" }), f("aemail", "Email", { type: "email", required: "", autocomplete: "off" })),
     h("div", { class: "row2" }, h("div", { class: "field" }, h("label", { for: "arole" }, "Role"), role),
-      f("apass", "Temporary password (8+ characters)", { type: "text", required: "", autocomplete: "off" })));
+      f("apass", "Temporary password (8+ characters)", { type: "text", required: "", autocomplete: "off" })), lvlField);
   const btn = h("button", { class: "btn", type: "submit" }, "Create account");
   form.append(btn, msg);
 
   const list = h("div", { class: "list", style: "margin-top:20px" }, users.length ? users.map((u) => h("div", { class: "item" },
-    h("div", {}, h("b", {}, u.name || u.email), h("small", {}, `${u.email || ""} · ${u.role === "dean" ? "Dean" : "Staff"}${u.active === false ? " · OFF" : ""}`)),
+    h("div", {}, h("b", {}, u.name || u.email), h("small", {}, `${u.email || ""} · ${u.role === "dean" ? "Dean" : "Staff"}${u.active === false ? " · OFF" : ""}`),
+      u.role === "dean" ? "" : h("small", { class: (u.levels || []).length ? "" : "bad-t" },
+        (u.levels || []).length ? "Teaches: " + u.levels.map((k) => LEVELS[k]?.label || k).join(", ") : "No level assigned yet")),
     h("div", { class: "acts" },
+      u.role === "dean" ? "" : h("button", { class: "btn line", onclick: () => changeLevels(u) }, "Change level"),
       h("button", { class: "btn line", onclick: async () => { await sendPasswordResetEmail(auth, u.email); say("Password reset email sent to " + u.email, true); } }, "Reset password"),
       h("button", { class: "btn line", onclick: async () => { await updateDoc(doc(db, "users", u.id), { active: u.active === false }); refresh(); } },
         u.active === false ? "Turn on" : "Turn off")))) : h("p", { class: "empty" }, "No Dean or Staff accounts yet."));
+  function changeLevels(u) {
+    const box = levelBoxes(u.levels || []), note = h("div", { class: "msg err hidden" });
+    const m = h("div", { class: "modal" }, h("div", { class: "box", style: "max-width:520px" },
+      h("h2", { style: "margin:0 0 6px;font-size:22px" }, u.name || u.email),
+      h("p", { style: "color:#34476e" }, "Choose the levels this teacher may write certificates for."), box,
+      h("div", { class: "acts", style: "margin-top:16px" },
+        h("button", { class: "btn", onclick: async () => {
+          const levels = pickedLevels(box);
+          if (!levels.length) { note.textContent = "Choose at least one level."; note.className = "msg err"; return; }
+          await updateDoc(doc(db, "users", u.id), { levels }); m.remove(); refresh();
+        } }, "Save"), h("button", { class: "btn line", onclick: () => m.remove() }, "Cancel")), note));
+    document.body.append(m);
+  }
   return h("div", {}, form, list);
 }

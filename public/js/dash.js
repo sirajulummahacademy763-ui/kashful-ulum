@@ -64,7 +64,9 @@ export function certForm(ctx, existing, onDone) {
   const c = existing || {};
   const inp = (id, label, attrs = {}) => h("div", { class: "field" }, h("label", { for: id }, label),
     h("input", { id, value: c[id] || "", ...attrs }));
-  const lvl = h("select", { id: "level" }, Object.entries(LEVELS).map(([k, v]) =>
+  // Staff can only write certificates for the level(s) the Founder gave them.
+  const allowed = ctx.role === "staff" ? (ctx.profile.levels || []) : Object.keys(LEVELS);
+  const lvl = h("select", { id: "level" }, Object.entries(LEVELS).filter(([k]) => allowed.includes(k)).map(([k, v]) =>
     h("option", { value: k, ...(c.level === k ? { selected: "" } : {}) }, v.label)));
   const gr = h("select", { id: "grade" }, h("option", { value: "" }, "Choose..."),
     Object.entries(GRADES).map(([k, v]) => h("option", { value: k, ...(c.grade === k ? { selected: "" } : {}) }, `${v.en} - ${v.ar}`)));
