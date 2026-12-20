@@ -31,12 +31,15 @@ export function gregorian(iso) {
 }
 
 // Hijri (Umm al-Qura calendar). adjust = -1, 0 or +1 day, because moon sighting can differ by a day.
+const HIJRI_EN = ["Muharram", "Safar", "Rabi' al-Awwal", "Rabi' al-Thani", "Jumada al-Awwal", "Jumada al-Thani", "Rajab",
+  "Sha'ban", "Ramadan", "Shawwal", "Dhu al-Qi'dah", "Dhu al-Hijjah"];
 export function hijri(iso, adjust = 0) {
   const d = new Date(iso + "T12:00:00Z");
   d.setUTCDate(d.getUTCDate() + Number(adjust || 0));
-  const o = { timeZone: "UTC", day: "numeric", month: "long", year: "numeric" };
-  const en = parts(d, "en-u-ca-islamic-umalqura-nu-latn", o), ar = parts(d, "ar-SA-u-ca-islamic-umalqura-nu-arab", o);
-  return { en: `${en.day} ${en.month} ${en.year} AH`, ar: `${ar.day} ${ar.month} ${ar.year} هـ` };
+  const num = parts(d, "en-u-ca-islamic-umalqura-nu-latn", { timeZone: "UTC", day: "numeric", month: "numeric", year: "numeric" });
+  const ar = parts(d, "ar-SA-u-ca-islamic-umalqura-nu-arab", { timeZone: "UTC", day: "numeric", month: "long", year: "numeric" });
+  const yr = String(num.year).replace(/\D/g, "");
+  return { en: `${num.day} ${HIJRI_EN[Number(num.month) - 1]} ${yr} AH`, ar: `${ar.day} ${ar.month} ${ar.year.replace(/[^٠-٩]/g, "")} هـ` };
 }
 
 export const todayISO = () => {
@@ -109,7 +112,7 @@ function fit(root) {
     for (let i = 0; i < 25 && e.scrollWidth > e.clientWidth + 1 && size > 12; i++) { size -= 1; e.style.fontSize = size + "px"; }
   }
   const row = root.querySelector('[data-f="dateEn"]')?.parentElement?.parentElement;
-  if (!row) return;
+  if (!row || !row.getBoundingClientRect().height) return;   // not on screen yet: nothing to measure
   for (const k of ["nameEn", "nameAr"]) {
     const col = root.querySelector(`[data-f="${k}"]`)?.parentElement;
     if (!col) continue;
@@ -141,7 +144,10 @@ export async function showScaled(holder, c, opts) {
 export async function printCertificate(c, opts) {
   let area = document.getElementById("printArea");
   if (!area) { area = document.createElement("div"); area.id = "printArea"; document.body.append(area); }
+  // Draw it off-screen (visible to the browser, so sizes can be measured), then let the print CSS show it.
+  area.style.cssText = "display:block;position:fixed;left:-10000px;top:0;width:1123px;height:794px";
   await renderCertificate(area, c, opts);
+  area.style.cssText = "";
   const name = `Certificate ${c.certNo || ""} ${c.nameEn || ""}`.replace(/[^\p{L}\p{N} ._-]/gu, "").trim();
   const old = document.title; document.title = name;
   const done = () => { document.title = old; area.replaceChildren(); removeEventListener("afterprint", done); };
