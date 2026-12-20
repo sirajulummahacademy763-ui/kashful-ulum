@@ -21,18 +21,19 @@ guard(["founder"], (ctx) => {
     if (editing) {
       body.append(certForm(ctx, editing, () => { editing = null; tab = "certs"; draw(); }));
     } else if (tab === "overview") {
-      const wait = items.filter((c) => ["submitted", "reviewed"].includes(c.status));
-      body.append(h("div", { class: "stats" }, stat("Waiting to be issued", wait.length), stat("Issued", n("issued")), stat("Returned to staff", n("returned")), stat("Drafts", n("draft"))),
-        h("h2", { style: "font-size:22px" }, "Waiting for you"),
+      const wait = items.filter((c) => c.status === "signed");
+      const withDean = items.filter((c) => ["submitted", "reviewed"].includes(c.status)).length;
+      body.append(h("div", { class: "stats" }, stat("Signed, ready to issue", wait.length), stat("With the Dean", withDean), stat("Issued", n("issued")), stat("Returned to staff", n("returned")), stat("Drafts", n("draft"))),
+        h("h2", { style: "font-size:22px" }, "Signed by the Dean, waiting for you"),
         certList(wait, (c) => [viewBtn(c), issueBtn(ctx, c, refresh), returnBtn(c, refresh)]),
         h("p", { style: "margin-top:20px" }, h("a", { href: "admin.html" }, "Admission applications")));
     } else if (tab === "certs") {
       body.append(h("div", { style: "margin-bottom:14px" }, h("button", { class: "btn", onclick: () => { editing = null; tab = "new"; draw(); } }, "New certificate")),
         certList(items, (c) => [viewBtn(c),
           c.status === "issued" ? [printBtn(c), revokeBtn(c, refresh)] : c.status === "revoked" ? "" : [
-            ["submitted", "reviewed"].includes(c.status) ? issueBtn(ctx, c, refresh) : "",
+            c.status === "signed" ? issueBtn(ctx, c, refresh) : "",
             h("button", { class: "btn line", onclick: () => { editing = c; draw(); } }, "Edit"),
-            ["submitted", "reviewed"].includes(c.status) ? returnBtn(c, refresh) : ""]]));
+            ["submitted", "reviewed", "signed"].includes(c.status) ? returnBtn(c, refresh) : ""]]));
     } else if (tab === "new") {
       body.append(certForm(ctx, null, () => { tab = "certs"; draw(); }));
     } else if (tab === "accounts") {

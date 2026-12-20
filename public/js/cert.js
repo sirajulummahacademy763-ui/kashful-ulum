@@ -64,7 +64,8 @@ async function template(level) {
 
 // Draws certificate `c` into `box` at its true size (1123 x 794 px, A4 landscape).
 // issued=false shows a DRAFT mark and hides the signatures, stamp and QR slot.
-export async function renderCertificate(box, c, { issued = false } = {}) {
+export async function renderCertificate(box, c, opts = {}) {
+  const { issued = false } = opts;
   box.innerHTML = await template(c.level);   // trusted same-site template
   const root = box.firstElementChild;
   const q = (k) => root.querySelector(`[data-f="${k}"]`);
@@ -89,7 +90,17 @@ export async function renderCertificate(box, c, { issued = false } = {}) {
     two("dateEn", hj.en, gr.en); two("dateAr", hj.ar, gr.ar);
   }
 
-  root.querySelectorAll("[data-seal]").forEach((i) => { i.style.visibility = issued ? "visible" : "hidden"; });
+  root.querySelectorAll("[data-seal]").forEach((i) => {
+    if (i.alt === "Dean signature") return;     // the Dean's signature is handled below
+    i.style.visibility = issued ? "visible" : "hidden";
+  });
+  // The Dean's signature is the one saved on this certificate when he signed it (or a preview while he is checking it).
+  const dean = root.querySelector('img[alt="Dean signature"]');
+  const deanSig = opts.deanSig || c.deanSignature;
+  if (dean) {
+    if (deanSig) { dean.src = deanSig; dean.style.visibility = "visible"; dean.style.maxWidth = "190px"; dean.style.objectFit = "contain"; }
+    else { dean.removeAttribute("src"); dean.style.visibility = "hidden"; }
+  }
   // The QR code opens verify.html for this certificate. Only issued certificates get one.
   const qr = root.querySelector("[data-qr]");
   if (qr) {

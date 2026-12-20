@@ -14,7 +14,7 @@ guard(["staff"], (ctx) => {
       body.append(certForm(ctx, editing, () => go("mine")));
     } else {
       const n = (s) => items.filter((c) => c.status === s).length;
-      body.append(h("div", { class: "stats" }, stat("Drafts", n("draft") + n("returned")), stat("Sent to Founder", n("submitted") + n("reviewed")), stat("Issued", n("issued"))),
+      body.append(h("div", { class: "stats" }, stat("Drafts", n("draft") + n("returned")), stat("With the Dean or Founder", n("submitted") + n("reviewed") + n("signed")), stat("Issued", n("issued"))),
         certList(items, (c) => [viewBtn(c),
           ["draft", "returned"].includes(c.status) ? h("button", { class: "btn", onclick: () => { editing = c; draw(); } }, "Edit") : ""], { showStaff: false }));
     }

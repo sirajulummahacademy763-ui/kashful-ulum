@@ -1,7 +1,7 @@
 // Shared parts of the Founder, Dean and Staff dashboards.
 import { auth, db, h } from "./firebase.js";
 import { onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
-import { collection, query, where, orderBy, limit, getDocs, doc, getDoc, addDoc, updateDoc, setDoc, runTransaction, serverTimestamp }
+import { collection, query, where, orderBy, limit, getDocs, doc, getDoc, addDoc, updateDoc, setDoc, deleteField, runTransaction, serverTimestamp }
   from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 import { LEVELS, GRADES, CONTENT_KEYS, missingFields, showScaled, printCertificate, todayISO, publicFields } from "./cert.js";
 
@@ -35,7 +35,11 @@ export function tabs(items, current, onPick) {
 }
 
 export const stat = (label, value) => h("div", { class: "stat" }, h("small", {}, label.toUpperCase()), h("strong", {}, value));
-export const badge = (s) => h("span", { class: "st " + s }, s);
+const STATUS_TEXT = { draft: "draft", submitted: "with the Dean", reviewed: "with the Dean", signed: "signed, with the Founder",
+  returned: "returned", issued: "issued", revoked: "withdrawn" };
+export const badge = (s) => h("span", { class: "st " + s }, STATUS_TEXT[s] || s);
+// Fields added when the Dean signs. They are removed whenever a certificate goes back for correction.
+export const CLEAR_SIGNATURE = () => ({ deanSignature: deleteField(), deanSignedBy: deleteField(), deanSignedByName: deleteField(), deanSignedAt: deleteField() });
 const fmtDate = (t) => (t && t.toDate ? t.toDate().toLocaleDateString("en-GB") : "");
 
 // ---------- modal ----------
@@ -47,10 +51,10 @@ export function modal(...content) {
   return m;
 }
 
-export async function previewModal(c, { extra = [] } = {}) {
+export async function previewModal(c, { extra = [], deanSig } = {}) {
   const holder = h("div");
   const m = modal(h("h2", { style: "margin:0 0 12px;font-size:22px" }, c.nameEn || "Certificate preview"), holder, ...extra);
-  try { await showScaled(holder, c, { issued: c.status === "issued" }); }
+  try { await showScaled(holder, c, { issued: c.status === "issued", deanSig }); }
   catch (e) { holder.replaceChildren(h("p", { class: "msg err" }, "Could not draw the certificate: " + e.message)); }
   return m;
 }
@@ -77,14 +81,14 @@ export function certForm(ctx, existing, onDone) {
     const status = submit ? "submitted" : (c.status === "returned" ? "returned" : "draft");
     buttons.forEach((b) => (b.disabled = true));
     try {
-      if (existing) await updateDoc(doc(db, "certificates", existing.id), { ...data, status, updatedAt: serverTimestamp() });
+      if (existing) await updateDoc(doc(db, "certificates", existing.id), { ...data, status, ...(existing.deanSignature ? CLEAR_SIGNATURE() : {}), updatedAt: serverTimestamp() });
       else await addDoc(collection(db, "certificates"), { ...data, status, createdBy: ctx.uid, createdByName: ctx.name,
         createdAt: serverTimestamp(), updatedAt: serverTimestamp() });
       onDone();
     } catch (e) { fail("Could not save: " + e.message); buttons.forEach((b) => (b.disabled = false)); }
   }
   const b1 = h("button", { class: "btn line", type: "button", onclick: () => save(false) }, "Save draft");
-  const b2 = h("button", { class: "btn", type: "button", onclick: () => save(true) }, "Save and send to the Founder");
+  const b2 = h("button", { class: "btn", type: "button", onclick: () => save(true) }, "Save and send to the Dean");
   const b3 = h("button", { class: "btn line", type: "button", onclick: () => {
     const d = { ...c, ...read(), status: "draft" }; previewModal(d); } }, "Preview");
   const buttons = [b1, b2, b3];
@@ -117,7 +121,7 @@ export async function loadCertificates(ctx) {
 
 export function certList(items, actions, { showStaff = true } = {}) {
   const status = h("select", { "aria-label": "Filter by status" }, h("option", { value: "" }, "All statuses"),
-    ["draft", "submitted", "reviewed", "returned", "issued", "revoked"].map((s) => h("option", { value: s }, s)));
+    ["draft", "submitted", "signed", "returned", "issued", "revoked"].map((s) => h("option", { value: s }, STATUS_TEXT[s])));
   const search = h("input", { type: "search", placeholder: "Search by name or number", "aria-label": "Search" });
   const out = h("div", { class: "list" });
   const draw = () => {
@@ -142,7 +146,7 @@ export function returnBtn(c, refresh) {
   return h("button", { class: "btn line", onclick: async () => {
     const note = prompt("Write what the staff member must correct:");
     if (!note || !note.trim()) return;
-    await updateDoc(doc(db, "certificates", c.id), { status: "returned", reviewNote: note.trim().slice(0, 300), updatedAt: serverTimestamp() });
+    await updateDoc(doc(db, "certificates", c.id), { status: "returned", reviewNote: note.trim().slice(0, 300), ...(c.deanSignature ? CLEAR_SIGNATURE() : {}), updatedAt: serverTimestamp() });
     refresh();
   } }, "Return");
 }
@@ -159,6 +163,7 @@ async function openIssue(ctx, c, refresh) {
   const go = h("button", { class: "btn", onclick: async () => {
     const miss = missingFields(c);
     if (miss.length) { msg.textContent = "Still empty: " + miss.join(", "); msg.className = "msg err"; return; }
+    if (c.status !== "signed" || !c.deanSignature) { msg.textContent = "The Dean must check and sign this certificate first."; msg.className = "msg err"; return; }
     if (!confirm(`Issue the certificate for ${c.nameEn}? After this the number is fixed.`)) return;
     go.disabled = true;
     try {
@@ -166,7 +171,7 @@ async function openIssue(ctx, c, refresh) {
       const counter = doc(db, "counters", `${c.level}-${year}`), ref = doc(db, "certificates", c.id);
       await runTransaction(db, async (tx) => {
         const cur = await tx.get(ref);
-        if (cur.data().status === "issued") throw new Error("Already issued.");
+        if (cur.data().status !== "signed") throw new Error("This certificate is not waiting to be issued.");
         const n = ((await tx.get(counter)).data()?.n || 0) + 1;
         tx.set(counter, { n });
         const certNo = `KUC/${code}/${year}/${String(n).padStart(4, "0")}`;
@@ -185,7 +190,7 @@ async function openIssue(ctx, c, refresh) {
     h("p", { style: "margin:0 0 12px;color:#34476e" }, "Check the preview above. The certificate number is made now. The signatures and the stamp appear on the issued certificate."),
     h("div", { class: "row2" }, h("div", { class: "field" }, h("label", { for: "idate" }, "Date of issue"), date),
       h("div", { class: "field" }, h("label", { for: "iadj" }, "Hijri adjustment"), adj)), go, msg);
-  previewModal({ ...c, status: "draft" }, { extra: [panel] });
+  previewModal({ ...c, status: "signed" }, { extra: [panel] });
 }
 
 export function printBtn(c) {
