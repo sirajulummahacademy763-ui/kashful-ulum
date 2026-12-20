@@ -16,6 +16,40 @@ async function loadBitmap(file) {
 
 const smooth = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
 
+
+// Finds long nearly-horizontal lines (a Hough vote over small tilts) and erases them, but keeps pen strokes that cross them.
+function removeRuledLines(alpha, W, H) {
+  const ANG = []; for (let a = -5; a <= 5.01; a += 0.5) ANG.push(Math.tan(a * Math.PI / 180));
+  const off = Math.ceil(W * 0.0875 / 2) + 8, R = H + 2 * off + 8, votes = ANG.map(() => new Uint16Array(R));
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+    if (alpha[y * W + x] < 0.45) continue;
+    for (let a = 0; a < ANG.length; a++) { const r = Math.round(y - ANG[a] * (x - W / 2)) + off; if (r >= 0 && r < R) votes[a][r]++; }
+  }
+  const need = 0.5 * W, found = [];
+  for (let a = 0; a < ANG.length; a++) for (let r = 1; r < R - 1; r++) {
+    const v = votes[a][r - 1] + votes[a][r] + votes[a][r + 1];
+    if (v >= need) found.push({ a, r: r - off, v });
+  }
+  found.sort((p, q) => q.v - p.v);
+  const keep = [];
+  for (const f of found) {
+    if (keep.length >= 60) break;
+    if (!keep.some((k) => Math.abs(k.r - f.r) <= 5 && Math.abs(k.a - f.a) <= 4)) keep.push(f);
+  }
+  const hit = new Uint8Array(alpha.length);
+  for (const f of keep) for (let x = 0; x < W; x++) {
+    const yc = Math.round(f.r + ANG[f.a] * (x - W / 2));
+    for (let dy = -3; dy <= 3; dy++) {
+      const y = yc + dy; if (y < 0 || y >= H) continue;
+      const i = y * W + x;
+      if (alpha[i] === 0) continue;
+      const up = y - 7 >= 0 ? alpha[(y - 7) * W + x] : 0, dn = y + 7 < H ? alpha[(y + 7) * W + x] : 0;
+      if (up < 0.3 && dn < 0.3) hit[i] = 1;      // a stroke that continues above or below is the signature: keep it
+    }
+  }
+  for (let i = 0; i < hit.length; i++) if (hit[i]) alpha[i] = 0;
+}
+
 export async function cleanSignature(file) {
   const bmp = await loadBitmap(file);
   const sw = bmp.width || bmp.naturalWidth, sh = bmp.height || bmp.naturalHeight;
@@ -62,6 +96,9 @@ export async function cleanSignature(file) {
     const bg = Math.max(60, bgAt(x, y));
     alpha[y * W + x] = smooth(0.13, 0.42, 1 - lum[y * W + x] / bg);
   }
+
+  // 2b. Remove the ruled lines of exercise-book paper: long, almost straight, nearly horizontal lines.
+  removeRuledLines(alpha, W, H);
 
   // 3. Remove dust: tiny separate specks.
   const lab = new Int32Array(N), size = [0];
@@ -112,5 +149,12 @@ export async function cleanSignature(file) {
   const scale = Math.min(1, MAX_OUT / cw), fw = Math.max(1, Math.round(cw * scale)), fh = Math.max(1, Math.round(ch * scale));
   const fin = document.createElement("canvas"); fin.width = fw; fin.height = fh;
   const fx = fin.getContext("2d"); fx.imageSmoothingQuality = "high"; fx.drawImage(out, 0, 0, fw, fh);
-  return { dataUrl: fin.toDataURL("image/png"), width: fw, height: fh };
+  let url = fin.toDataURL("image/png"), w = fw, hh = fh, canvas = fin;
+  for (let i = 0; i < 5 && url.length > 120000; i++) {       // keep it small: the database accepts about 250 KB
+    w = Math.round(w * 0.8); hh = Math.round(hh * 0.8);
+    const c2 = document.createElement("canvas"); c2.width = Math.max(1, w); c2.height = Math.max(1, hh);
+    const x2 = c2.getContext("2d"); x2.imageSmoothingQuality = "high"; x2.drawImage(canvas, 0, 0, c2.width, c2.height);
+    url = c2.toDataURL("image/png"); canvas = c2;
+  }
+  return { dataUrl: url, width: w, height: hh };
 }
