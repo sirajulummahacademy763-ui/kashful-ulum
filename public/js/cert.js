@@ -6,6 +6,7 @@ export const LEVELS = {
   senior:  { label: "Senior (SSCE)",  labelAr: "التوجيهية", code: "SSCE",  file: "certs/senior.html" },
   junior:  { label: "Junior (JSSCE)", labelAr: "الإعدادية", code: "JSSCE", file: "certs/junior.html" },
   primary: { label: "Primary",        labelAr: "الابتدائية", code: "PRI",   file: "certs/primary.html" },
+  quran:   { label: "Qur'an Ijazah",  labelAr: "إجازة حفظ القرآن", code: "QUR", file: "certs/quran.html" },
 };
 
 export const GRADES = {
@@ -52,6 +53,7 @@ export const todayISO = () => {
 export function missingFields(c) {
   const need = { nameEn: "English name", nameAr: "Arabic name", dob: "Date of birth", pobEn: "Place of birth (English)",
     pobAr: "Place of birth (Arabic)", session: "Academic session", grade: "Grade", batch: "Batch" };
+  if (c.level === "quran") { delete need.dob; delete need.grade; }   // the Ijazah has no date of birth or grade
   return Object.entries(need).filter(([k]) => !String(c[k] || "").trim()).map(([, v]) => v);
 }
 

@@ -20,9 +20,9 @@ async function main() {
     h("div", { class: "msg ok", style: "font-size:20px;text-align:center" }, "✔ Genuine certificate, issued by Kashful Ulum College"),
     h("div", { class: "panel", style: "margin-top:16px" },
       row("Student name", d.nameEn), row("اسم الطالب", d.nameAr, true),
-      row("Certificate", LEVELS[d.level] ? LEVELS[d.level].label + " certificate in Arabic and Islamic Studies" : d.level),
+      row("Certificate", LEVELS[d.level] ? (d.level === "quran" ? "Qur'anic Memorization (Ijazah)" : LEVELS[d.level].label + " certificate in Arabic and Islamic Studies") : d.level),
       row("Certificate number", d.certNo), row("Batch", d.batch), row("Academic session", d.session),
-      row("Overall grade", GRADES[d.grade] ? GRADES[d.grade].en : d.grade),
+      d.level === "quran" ? "" : row("Overall grade", GRADES[d.grade] ? GRADES[d.grade].en : d.grade),
       row("Date of issue", gr ? `${gr.en}  ·  ${hj.en}` : "")),
     h("p", { style: "color:#34476e;font-size:14px;text-align:center" },
       "Compare these details with the printed certificate. If anything is different, the certificate is not genuine."));

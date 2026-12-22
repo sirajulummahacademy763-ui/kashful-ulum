@@ -68,7 +68,7 @@ async function accountsPanel(ctx, refresh) {
     const name = g("aname"), email = g("aemail"), pass = form.querySelector("#apass").value;
     if (pass.length < 8) return say("The temporary password needs at least 8 characters.", false);
     const levels = role.value === "staff" ? pickedLevels(lvlBox) : [];
-    if (role.value === "staff" && !levels.length) return say("Choose at least one level this teacher teaches: Primary, Junior or Senior.", false);
+    if (role.value === "staff" && !levels.length) return say("Choose at least one level this teacher teaches: Primary, Junior, Senior or Qur'an Ijazah.", false);
     btn.disabled = true;
     try {
       const sa = secondary();

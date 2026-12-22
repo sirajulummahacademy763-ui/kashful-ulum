@@ -66,11 +66,20 @@ export function certForm(ctx, existing, onDone) {
     h("input", { id, value: c[id] || "", ...attrs }));
   // Staff can only write certificates for the level(s) the Founder gave them.
   const allowed = ctx.role === "staff" ? (ctx.profile.levels || []) : Object.keys(LEVELS);
-  const lvl = h("select", { id: "level" }, Object.entries(LEVELS).filter(([k]) => allowed.includes(k)).map(([k, v]) =>
+  const lvl = h("select", { id: "level", onchange: () => adapt() }, Object.entries(LEVELS).filter(([k]) => allowed.includes(k)).map(([k, v]) =>
     h("option", { value: k, ...(c.level === k ? { selected: "" } : {}) }, v.label)));
   const gr = h("select", { id: "grade" }, h("option", { value: "" }, "Choose..."),
     Object.entries(GRADES).map(([k, v]) => h("option", { value: k, ...(c.grade === k ? { selected: "" } : {}) }, `${v.en} - ${v.ar}`)));
   const msg = h("div", { class: "msg err hidden" });
+  // The Qur'an Ijazah has no grade or date of birth, and its "session" is the year of completion.
+  const adapt = () => {
+    const q = lvl.value === "quran";
+    form.querySelector("#gradeBox").style.display = q ? "none" : "";
+    form.querySelector("#dobBox").style.display = q ? "none" : "";
+    form.querySelector('label[for="session"]').textContent = q ? "Academic year of completion (e.g. 2025/2026)" : "Academic session (e.g. 2025/2026)";
+    form.querySelector('label[for="pobEn"]').textContent = q ? "Place and state of birth (English), e.g. Offa, Kwara State" : "Place of birth (English)";
+    form.querySelector('label[for="pobAr"]').textContent = q ? "مكان وولاية الميلاد (Arabic)" : "مكان الميلاد (Arabic)";
+  };
   const v = (id) => form.querySelector("#" + id).value.trim();
   const read = () => Object.fromEntries(CONTENT_KEYS.map((k) => [k, v(k)]));
   const fail = (t) => { msg.textContent = t; msg.className = "msg err"; };
@@ -102,10 +111,11 @@ export function certForm(ctx, existing, onDone) {
     h("div", { class: "field" }, h("label", { for: "level" }, "Certificate type"), lvl),
     h("div", { class: "row2" }, inp("nameEn", "Student name (English)", { autocomplete: "off" }),
       inp("nameAr", "اسم الطالب (Arabic)", { dir: "rtl", lang: "ar", autocomplete: "off" })),
-    h("div", { class: "row2" }, inp("dob", "Date of birth", { type: "date" }), inp("session", "Academic session (e.g. 2025/2026)"), inp("batch", "Batch / الفوج")),
+    h("div", { class: "row2" }, h("div", { id: "dobBox" }, inp("dob", "Date of birth", { type: "date" })), inp("session", "Academic session (e.g. 2025/2026)"), inp("batch", "Batch / الفوج")),
     h("div", { class: "row2" }, inp("pobEn", "Place of birth (English)"), inp("pobAr", "مكان الميلاد (Arabic)", { dir: "rtl", lang: "ar" })),
-    h("div", { class: "field" }, h("label", { for: "grade" }, "Overall grade"), gr),
+    h("div", { class: "field", id: "gradeBox" }, h("label", { for: "grade" }, "Overall grade"), gr),
     h("div", { class: "acts" }, buttons), msg);
+  adapt();
   return form;
 }
 
