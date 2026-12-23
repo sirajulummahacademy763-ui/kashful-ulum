@@ -1,5 +1,6 @@
 import { h, db, $, guard, tabs, stat, certList, viewBtn, returnBtn, loadCertificates, previewModal } from "./dash.js";
 import { cleanSignature } from "./sigclean.js";
+import { loadResults, resultList, viewResultBtn, checkResultBtn } from "./results.js";
 import { collection, query, where, getDocs, doc, getDoc, setDoc, updateDoc, serverTimestamp }
   from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 
@@ -10,10 +11,11 @@ guard(["dean"], (ctx) => {
   async function draw() {
     const root = $("root");
     root.replaceChildren(h("p", { class: "empty" }, "Loading..."));
-    const [items, us, sigSnap] = await Promise.all([
+    const [items, us, sigSnap, results] = await Promise.all([
       loadCertificates(ctx),
       getDocs(query(collection(db, "users"), where("role", "in", ["staff", "teacher"]))),
-      getDoc(doc(db, "signatures", ctx.uid))]);
+      getDoc(doc(db, "signatures", ctx.uid)), loadResults(ctx).catch(() => [])]);
+    const resWaiting = results.filter((r) => r.status === "submitted");
     const staff = us.docs.map((d) => ({ id: d.id, ...d.data() }));
     const mySig = sigSnap.exists() ? sigSnap.data().dataUrl : "";
     const n = (s) => items.filter((c) => c.status === s).length;
@@ -29,6 +31,10 @@ guard(["dean"], (ctx) => {
     } else if (tab === "certs") {
       body.append(h("h2", { style: "font-size:22px;margin:0 0 10px" }, `Waiting for you (${waiting.length})`),
         certList(waiting, (c) => [h("button", { class: "btn gold", onclick: () => checkAndSign(c) }, "Check and sign"), returnBtn(c, refresh)]));
+    } else if (tab === "results") {
+      body.append(h("h2", { style: "font-size:22px;margin:0 0 10px" }, `Results waiting for you (${resWaiting.length})`),
+        resultList(resWaiting, (r) => [checkResultBtn(ctx, r, refresh)]),
+        h("h2", { style: "font-size:22px;margin:24px 0 10px" }, "All results"), resultList(results, (r) => [viewResultBtn(r)]));
     } else if (tab === "all") {
       body.append(certList(items, (c) => [viewBtn(c)]));
     } else if (tab === "signature") {
@@ -95,7 +101,7 @@ guard(["dean"], (ctx) => {
 
     const label = (id, t) => [id, id === "certs" ? `${t} (${waiting.length})` : t];
     root.replaceChildren(h("h1", { style: "margin:0 0 14px" }, "Dean dashboard"),
-      tabs([label("certs", "To check and sign"), ["signature", "My signature"], ["all", "All certificates"], ["teachers", "Teachers"], ["overview", "Overview"]], tab, (t) => { tab = t; draw(); }), body);
+      tabs([label("certs", "To check and sign"), ["results", `Results (${resWaiting.length})`], ["signature", "My signature"], ["all", "All certificates"], ["teachers", "Teachers"], ["overview", "Overview"]], tab, (t) => { tab = t; draw(); }), body);
   }
   draw();
 });

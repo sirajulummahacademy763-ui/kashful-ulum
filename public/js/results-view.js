@@ -1,0 +1,194 @@
+// Result sheets: subject lists, score maths and drawing. No Firebase in this file, so it can be tested on its own.
+import { gregorian } from "./cert.js";
+
+// Small DOM helper (text only, so names typed by users can never inject HTML).
+export function el(tag, attrs = {}, ...kids) {
+  const e = document.createElement(tag);
+  for (const [k, v] of Object.entries(attrs)) {
+    if (k === "class") e.className = v;
+    else if (k.startsWith("on")) e.addEventListener(k.slice(2), v);
+    else e.setAttribute(k, v);
+  }
+  for (const k of kids.flat(Infinity)) e.append(k instanceof Node ? k : document.createTextNode(String(k)));
+  return e;
+}
+
+const S = (en, ar) => ({ en, ar });
+const PRIMARY = [S("Q. Memorization", "تحفيظ القرآن"), S("Q. Explanation", "تفسير"), S("Q. Knowledge", "علوم القرآن"), S("Q. Tajweed (Melioration)", "التجويد"),
+  S("Jurisprudence", "الفقه"), S("Hadith", "الحديث"), S("History", "التاريخ"), S("Theology", "التوحيد"), S("Arabic Syntax", "النحو"), S("Morphology", "الصرف"),
+  S("Writing & Dictation", "الخط والإملاء"), S("Perusal", "المطالعة"), S("Poem", "المحفوظة"), S("Moral Science", "الأخلاق"), S("Mathematics", "الرياضيات"),
+  S("Research", "البحث"), S("Sermonizing", "الوعظ والإرشاد"), S("Arabic Language", "اللغة العربية"), S("Arabic Reading", "القراءة"), S("Etiquette", "الأدب"),
+  S("Arabic Practical", "التدريبات"), S("Translation", "الترجمة")];
+const JUNIOR = [S("Q. Memorization", "تحفيظ القرآن"), S("Q. Science", "علوم القرآن"), S("Q. Explanation", "تفسير"), S("Q. Tajweed (Melioration)", "التجويد"),
+  S("Jurisprudence", "الفقه"), S("Hadith", "الحديث"), S("Principle of Hadith", "علم المصطلح"), S("Theology", "التوحيد"), S("Principle of Q. Exp.", "أصول التفسير"),
+  S("Islamic History", "التاريخ"), S("Islamic Civic", "الثقافة الإسلامية"), S("Moral Science", "الأخلاق"), S("Sermonizing", "وعظ والإرشاد"), S("Arabic Syntax", "النحو"),
+  S("Morphology", "الصرف"), S("Arabic Composition", "الإنشاء"), S("Arabic Language", "اللغة العربية"), S("Geography", "الجغرافيا"), S("Expression", "النصوص"),
+  S("Research", "البحث"), S("Translation", "الترجمة"), S("Element of Language", "قواعد اللغة"),
+  S("Mathematics", "الرياضيات"), S("English Language", "اللغة الإنجليزية"), S("General Studies", "الدراسات العامة")];
+const SENIOR = [S("Q. Memorization", "تحفيظ القرآن"), S("Q. Explanation", "تفسير"), S("Q. Knowledge", "علوم القرآن"), S("Sermonizing", "الدعوة"), S("Theology", "التوحيد"),
+  S("Principle of Hadith", "علم المصطلح"), S("Jurisprudence", "الفقه"), S("Principle of Jurist", "أصول الفقه"), S("Principle of Q. Exp.", "أصول التفسير"),
+  S("Q. Tajweed (Melioration)", "التجويد"), S("Government", "الحكومة"), S("Health Education", "الصحة والعلوم"), S("Arabic Syntax", "النحو"), S("Morphology", "الصرف"),
+  S("Eloquence", "البلاغة"), S("Speech Logic", "المنطق"), S("Expression", "النصوص"), S("Literature", "الأدب"), S("Knowledge of Heritance", "علم الفرائض"),
+  S("Music & Lyric", "العروض والقافية"), S("Research & Method", "البحث وأصوله"), S("History", "التاريخ"), S("Hadith", "الحديث"), S("Arabic Language", "اللغة العربية"),
+  S("Translation", "الترجمة"), S("Literature (English)", "الأدب الإنجليزي"), S("English Language", "اللغة الإنجليزية"), S("Yoruba Language", "اللغة اليوربية"),
+  S("Government", "الحكومة"), S("Economics", "الاقتصاد"), S("Computer", "الحاسوب"), S("Mathematics", "الرياضيات"), S("Civic Education", "التربية المدنية")];
+
+// Only these three levels have result sheets. Senior sheets let the teacher add or remove a subject for one student.
+export const RESULT_LEVELS = {
+  primary: { label: "Primary", abbr: "P.A.I.S", titleEn: "Primary Arabic & Islamic Studies Section", titleAr: "كشف درجات القسم الابتدائي",
+    classes: ["Primary 1", "Primary 2", "Primary 3", "Primary 4", "Primary 5", "Primary 6"], subjects: PRIMARY, editable: false },
+  junior:  { label: "Junior (JSS)", abbr: "J.A.I.S", titleEn: "Junior Arabic & Islamic Studies Section", titleAr: "كشف درجات القسم الإعدادي",
+    classes: ["JSS 1", "JSS 2", "JSS 3"], subjects: JUNIOR, editable: false },
+  senior:  { label: "Senior (SSS)", abbr: "S.A.I.S", titleEn: "Senior Arabic & Islamic Studies Section", titleAr: "كشف درجات القسم التوجيهي",
+    classes: ["SSS 1", "SSS 2", "SSS 3"], subjects: SENIOR, editable: true },
+};
+export const freshSubjects = (level) => RESULT_LEVELS[level].subjects.map((s) => ({ ...s, test: "", exam: "" }));
+export const SEMESTERS = ["First Semester", "Second Semester"];
+export const SEMESTERS_AR = { "First Semester": "الفصل الأول", "Second Semester": "الفصل الثاني" };
+
+// Every subject is marked out of 100 (test + exam). Pass mark 50. Change here if the College changes them.
+export const MAX = 100, PASS = 50;
+// Overall grade from the percentage.
+export const GRADE_SCALE = [[75, "Distinction", "ممتاز"], [65, "Very Good", "جيد جداً"], [50, "Good", "جيد"], [0, "Fail", "راسب"]];
+const num = (v) => (v === "" || v === null || v === undefined || Number.isNaN(Number(v)) ? null : Number(v));
+const round = (n) => Math.round(n * 100) / 100;
+
+// The website adds the test and exam scores to get each subject's score.
+export function calc(r) {
+  const rows = (r.subjects || []).map((s) => {
+    const t = num(s.test), e = num(s.exam);
+    return { ...s, t, e, got: t === null && e === null ? null : round((t || 0) + (e || 0)) };
+  });
+  const total = round(rows.reduce((a, x) => a + (x.got || 0), 0));
+  const max = rows.length * MAX;
+  const pct = max ? round((total / max) * 100) : 0;
+  const g = GRADE_SCALE.find(([min]) => pct >= min);
+  return { rows, total, max, passTotal: rows.length * PASS, pct, grade: { en: g[1], ar: g[2] }, passed: pct >= 50 };
+}
+
+const CSS = `
+.rs,.rs *{box-sizing:border-box}
+.rs{width:100%;max-width:760px;margin:0 auto;background:#eef1f6;padding:22px 18px 26px;font-family:Cairo,'Segoe UI',system-ui,sans-serif;color:#14213d;border-radius:12px}
+.rs .card{background:#fff;border-radius:16px;box-shadow:0 6px 22px rgba(20,40,90,.10);padding:24px 22px;margin-bottom:20px}
+.rs .ar{font-family:Amiri,Cairo,serif}
+.rs .head{display:grid;grid-template-columns:1fr 120px 1fr;align-items:center;gap:10px}
+.rs .ir{display:grid;grid-template-columns:1fr 1.4fr 1fr;align-items:center;gap:8px;padding:9px 4px;border-bottom:1px solid #eef1f6;font-size:15px}
+.rs .il{color:#4b5b7c;font-weight:600}.rs .il.ar{text-align:right;font-size:17px}.rs .iv{text-align:center;font-weight:700;font-size:16px;word-break:break-word}
+.rs .h2{text-align:center;font-size:22px;font-weight:700;color:#0b3a94;margin-bottom:10px}
+.rs .th,.rs .r{display:grid;grid-template-columns:30px minmax(0,1fr) 50px 50px 64px 48px 64px;align-items:center}
+.rs .th{background:#0b3a94;color:#fff;font-weight:700;font-size:11.5px;text-align:center;border-radius:10px 10px 0 0}
+.rs .th div{padding:8px 2px;line-height:1.25}
+.rs .r{font-size:14px;border-bottom:1px solid #e3e7ef;break-inside:avoid}
+.rs .r .n{text-align:center;color:#7a879f;font-size:12px}
+.rs .r .s{display:flex;justify-content:space-between;gap:8px;padding:7px 8px;min-width:0}
+.rs .r .s .ar{font-size:16px;color:#0b3a94;font-weight:700;text-align:right}
+.rs .r .c{text-align:center;color:#4b5b7c}.rs .r .o{font-weight:700;font-size:15px}
+.rs .two{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:20px}
+.rs .box{border:1px solid #d9deea;border-radius:10px;padding:10px 14px;display:flex;justify-content:space-between;gap:8px;font-size:14px}
+.rs .sigs{display:flex;justify-content:space-between;align-items:flex-end;margin-top:26px;gap:8px}
+.rs .sig{display:flex;flex-direction:column;align-items:center;width:200px;text-align:center}
+.rs .note{margin-top:22px;background:#f6f8fc;border-radius:10px;padding:12px 16px;text-align:center;font-size:13px;color:#34476e;line-height:1.55}
+.rs .ribbon{background:#fff3cf;color:#5c4300;font-weight:700;text-align:center;border-radius:10px;padding:8px;margin-bottom:16px;font-size:14px}
+@media (max-width:560px){.rs .head{grid-template-columns:1fr;text-align:center}.rs .head>div{text-align:center!important}.rs .head img{margin:0 auto}
+ .rs .th,.rs .r{grid-template-columns:24px minmax(0,1fr) 38px 38px 50px 40px 50px;font-size:12px}.rs .r .s .ar{font-size:14px}.rs .r .s{flex-direction:column;gap:0}.rs .two{grid-template-columns:1fr}.rs .sigs{flex-wrap:wrap;justify-content:center}}
+`;
+export function ensureStyle() {
+  if (document.getElementById("rsStyle")) return;
+  const s = document.createElement("style"); s.id = "rsStyle"; s.textContent = CSS; document.head.append(s);
+  if (!document.getElementById("rsFont")) {
+    const l = document.createElement("link"); l.id = "rsFont"; l.rel = "stylesheet";
+    l.href = "https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700&display=swap"; document.head.append(l);
+  }
+}
+
+const dateText = (iso) => { try { return iso ? gregorian(iso).en : "__ / __ / ____"; } catch { return "__ / __ / ____"; } };
+const B = "#0b3a94", O = "#c77700";
+
+// Draws result `r` as a page. published=true shows the Founder's signature and the stamp.
+export function sheetNode(r, { assets = "" } = {}) {
+  ensureStyle();
+  const meta = RESULT_LEVELS[r.level] || RESULT_LEVELS.primary, k = calc(r), published = r.status === "published";
+  const info = (en, val, ar) => el("div", { class: "ir" }, el("span", { class: "il" }, en), el("span", { class: "iv" }, val), el("span", { class: "il ar", lang: "ar", dir: "rtl" }, ar));
+  const name = r.nameAr ? `${r.nameEn || ""}  ·  ${r.nameAr}` : (r.nameEn || "");
+  const resultText = k.rows.some((x) => x.got === null) ? "—" : k.passed ? "Passed — ناجح" : "Not passed — لم ينجح";
+  const rows = k.rows.map((x, i) => el("div", { class: "r", style: `background:${i % 2 ? "#f6f8fc" : "#fff"}` },
+    el("div", { class: "n" }, i + 1),
+    el("div", { class: "s" }, el("span", {}, x.en), el("span", { class: "ar", lang: "ar", dir: "rtl" }, x.ar)),
+    el("div", { class: "c" }, x.t === null ? "—" : x.t), el("div", { class: "c" }, x.e === null ? "—" : x.e),
+    el("div", { class: "c" }, MAX), el("div", { class: "c" }, PASS),
+    el("div", { class: "c o", style: `color:${x.got !== null && x.got < PASS ? "#b3261e" : "#14213d"}` }, x.got === null ? "—" : x.got)));
+  const two = (t, ar) => el("div", { class: "th" }, el("div", {}, "#"), el("div", { style: "text-align:left;padding-left:8px" }, "Subject · المادة"),
+    el("div", {}, "Test", el("br"), el("span", { class: "ar", lang: "ar" }, "الاختبار")), el("div", {}, "Exam", el("br"), el("span", { class: "ar", lang: "ar" }, "الامتحان")),
+    el("div", {}, "Obtainable", el("br"), el("span", { class: "ar", lang: "ar" }, "العظمى")), el("div", {}, "Pass", el("br"), el("span", { class: "ar", lang: "ar" }, "النجاح")),
+    el("div", {}, "Obtained", el("br"), el("span", { class: "ar", lang: "ar" }, "المكتسب")));
+  const sig = (img, ar, en, line) => el("div", { class: "sig" },
+    el("div", { style: `position:relative;width:100%;height:54px;border-bottom:2px solid ${B}` }, img || ""),
+    el("div", { class: "ar", lang: "ar", dir: "rtl", style: `font-weight:700;font-size:16px;margin-top:4px;color:${B}` }, ar),
+    el("div", { style: "font-weight:700;font-size:13px" }, en), line ? el("div", { style: "font-size:12px;color:#4b5b7c" }, line) : "");
+  const sigImg = el("img", { src: assets + "assets/sig-founder.png", alt: "Founder signature", style: `position:absolute;left:50%;bottom:2px;transform:translateX(-50%);height:44px;visibility:${published ? "visible" : "hidden"}` });
+  const stamp = el("img", { src: assets + "assets/stamp.png", alt: "Official school stamp", style: `width:150px;height:76px;object-fit:contain;visibility:${published ? "visible" : "hidden"}` });
+  return el("div", { class: "rs" },
+    published ? "" : el("div", { class: "ribbon" }, "DRAFT — not yet published"),
+    el("div", { class: "card" },
+      el("div", { class: "head" },
+        el("div", { style: "text-align:left" },
+          el("div", { style: `font-family:Cinzel,serif;font-weight:700;font-size:16px;letter-spacing:.03em;color:${B};line-height:1.25` }, "KASHFUL-ULUM COLLEGE"),
+          el("div", { style: "font-size:12px;color:#34476e;line-height:1.4;margin-top:4px" }, "For Qur'anic Memorization and Teaching of Arabic & Islamic Studies"),
+          el("div", { style: `font-size:12px;color:${O};font-weight:600;margin-top:2px` }, "Offa, Kwara State, Nigeria.")),
+        el("img", { src: assets + "assets/logo.jpg", alt: "Kashful Ulum College emblem", style: "width:120px;height:80px;object-fit:contain" }),
+        el("div", { lang: "ar", dir: "rtl", style: "text-align:right" },
+          el("div", { style: `font-family:'Aref Ruqaa',serif;font-weight:700;font-size:26px;color:${B};line-height:1.35` }, "كلية كشف العلوم"),
+          el("div", { class: "ar", style: "font-size:14px;color:#34476e;line-height:1.5" }, "لتحفيظ القرآن ودراسات العربية والإسلامية"),
+          el("div", { class: "ar", style: `font-size:14px;color:${O};font-weight:700` }, "أوفا، ولاية كوارا، نيجيريا"))),
+      el("div", { style: "text-align:center;margin-top:18px;font-weight:700;font-size:17px" }, `Student Report Sheet · ${meta.titleEn}`),
+      el("div", { class: "ar", lang: "ar", dir: "rtl", style: `text-align:center;font-size:21px;font-weight:700;color:${B};margin-top:2px` }, meta.titleAr),
+      el("div", { style: "height:1px;background:#d9deea;margin:14px 0 16px" }),
+      el("div", { class: "h2" }, "Student Information · ", el("span", { class: "ar", lang: "ar" }, "معلومات الطالب")),
+      info("Name", name, "الاسم"), info("Class", r.className || "", "الصف"),
+      info("Semester", r.semester || "", "الفصل الدراسي"), info("Session", r.session || "", "السنة الدراسية"),
+      info("No. of students", r.studentsCount || "", "عدد الطلاب"), info("Position", r.position || "", "الترتيب"),
+      info("Total score", `${k.total} / ${k.max}`, "المجموع الكلي"), info("Percentage", `${k.pct}%`, "النسبة"),
+      info("Grade", k.rows.length ? k.grade.en : "", "التقدير"),
+      info("Final result", el("b", { style: `color:${k.passed ? "#1b7a2f" : "#b3261e"}` }, resultText), "النتيجة النهائية"),
+      el("div", { style: "text-align:center;color:#8a94a8;font-size:12px;margin-top:12px" }, "This result is valid only with the College stamp and signatures. · هذه النتيجة معتمدة بختم الكلية وتوقيعاتها.")),
+    el("div", { class: "card" },
+      el("div", { class: "h2" }, "Result · ", el("span", { class: "ar", lang: "ar" }, "النتيجة")),
+      two(), rows,
+      el("div", { class: "r", style: "background:#e8eefb;font-weight:700;border-bottom:none;border-radius:0 0 10px 10px" },
+        el("div", {}), el("div", { class: "s" }, el("span", {}, "TOTAL"), el("span", { class: "ar", lang: "ar", dir: "rtl" }, "المجموع")),
+        el("div", {}), el("div", {}), el("div", { class: "c", style: "color:#14213d" }, k.max), el("div", { class: "c", style: "color:#14213d" }, k.passTotal),
+        el("div", { class: "c o", style: `color:${B};font-size:16px` }, k.total)),
+      el("div", { class: "two" },
+        el("div", { class: "box" }, el("span", {}, el("b", {}, "Holiday begins"), el("br"), el("span", { style: "color:#4b5b7c" }, dateText(r.holidayBegin))), el("span", { class: "ar", lang: "ar", dir: "rtl", style: `font-size:16px;font-weight:700;color:${B}` }, "بداية العطلة")),
+        el("div", { class: "box" }, el("span", {}, el("b", {}, "Next semester begins"), el("br"), el("span", { style: "color:#4b5b7c" }, dateText(r.nextSemester))), el("span", { class: "ar", lang: "ar", dir: "rtl", style: `font-size:16px;font-weight:700;color:${B}` }, "بداية الفصل الجديد"))),
+      el("div", { class: "sigs" }, sig(sigImg, "المؤسس والمالك", "Founder & Proprietor"), stamp, sig(null, "توقيع المعلم", "Class Teacher's Signature", r.createdByName || "")),
+      el("div", { class: "note" }, "Parents and guardians are kindly asked to praise a child who does well, and to support one who needs more revision.",
+        el("div", { class: "ar", lang: "ar", dir: "rtl", style: "font-size:15px;margin-top:2px" }, "يُرجى من أولياء الأمور تشجيع الابن المجتهد، وحثّ من يحتاج إلى مزيد من المراجعة."))));
+}
+
+// Prints the sheet on A4 portrait (choose "Save as PDF" in the print window).
+export function printSheet(r) {
+  ensureStyle();
+  let area = document.getElementById("printResult");
+  if (area) area.remove();
+  area = el("div", { id: "printResult" }, sheetNode(r));
+  document.body.append(area);
+  const st = el("style", { id: "printResultStyle" }, `
+#printResult{display:none}
+@media print{
+  @page{size:A4 portrait;margin:8mm}
+  html,body{margin:0;background:#fff!important}
+  body>*:not(#printResult){display:none!important}
+  body>#printResult{display:block!important;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+  #printResult *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+  #printResult .rs{max-width:none;padding:0;background:#fff;border-radius:0}
+  #printResult .card{box-shadow:none;border:1px solid #d9deea;margin-bottom:12px;padding:16px 16px}
+  #printResult .ribbon{display:none}
+  #printResult .sigs,#printResult .note,#printResult .two{break-inside:avoid}
+}`);
+  document.head.append(st);
+  const old = document.title; document.title = `Result ${r.nameEn || ""} ${r.className || ""}`.replace(/[^\p{L}\p{N} ._-]/gu, "").trim();
+  const done = () => { document.title = old; area.remove(); st.remove(); removeEventListener("afterprint", done); };
+  addEventListener("afterprint", done);
+  setTimeout(() => window.print(), 250);
+}

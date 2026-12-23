@@ -6,6 +6,7 @@ import { collection, query, where, getDocs, doc, setDoc, updateDoc, deleteDoc, s
 import { firebaseConfig } from "./firebase-config.js";
 import { LEVELS } from "./cert.js";
 import { auth } from "./firebase.js";
+import { loadResults, resultForm, resultList, viewResultBtn, returnResultBtn, publishResultBtn, printResultBtn, deleteResultBtn } from "./results.js";
 
 // A second Firebase app lets the Founder create an account without being logged out.
 const secondary = () => getAuth(getApps().find((a) => a.name === "secondary") || initializeApp(firebaseConfig, "secondary"));
@@ -15,11 +16,24 @@ guard(["founder"], (ctx) => {
   async function draw() {
     const root = $("root");
     root.replaceChildren(h("p", { class: "empty" }, "Loading..."));
-    const items = await loadCertificates(ctx);
+    const [items, results] = await Promise.all([loadCertificates(ctx), loadResults(ctx).catch(() => [])]);
     const n = (s) => items.filter((c) => c.status === s).length;
     const refresh = () => draw();
     const body = h("div");
-    if (editing) {
+    if (editing && tab === "newresult") {
+      body.append(resultForm(ctx, editing, () => { editing = null; tab = "results"; draw(); }));
+    } else if (tab === "newresult") {
+      body.append(resultForm(ctx, null, () => { tab = "results"; draw(); }));
+    } else if (tab === "results") {
+      const ready = results.filter((r) => r.status === "approved");
+      body.append(h("div", { style: "margin-bottom:14px" }, h("button", { class: "btn", onclick: () => { editing = null; tab = "newresult"; draw(); } }, "New result")),
+        h("h2", { style: "font-size:22px;margin:0 0 10px" }, `Approved by the Dean, ready to publish (${ready.length})`),
+        resultList(ready, (r) => [viewResultBtn(r), publishResultBtn(ctx, r, refresh), returnResultBtn(r, refresh)]),
+        h("h2", { style: "font-size:22px;margin:24px 0 10px" }, "All results"),
+        resultList(results, (r) => [viewResultBtn(r),
+          r.status === "published" ? printResultBtn(r) : [h("button", { class: "btn line", onclick: () => { editing = r; tab = "newresult"; draw(); } }, "Edit"),
+            ["submitted", "approved"].includes(r.status) ? returnResultBtn(r, refresh) : "", deleteResultBtn(r, refresh)]]));
+    } else if (editing) {
       body.append(certForm(ctx, editing, () => { editing = null; tab = "certs"; draw(); }));
     } else if (tab === "overview") {
       const wait = items.filter((c) => c.status === "signed");
@@ -41,7 +55,7 @@ guard(["founder"], (ctx) => {
       body.append(await accountsPanel(ctx, refresh));
     }
     root.replaceChildren(h("h1", { style: "margin:0 0 14px" }, "Founder dashboard"),
-      tabs([["overview", "Overview"], ["certs", "Certificates"], ["accounts", "Accounts"]], tab === "new" ? "certs" : tab, (t) => { tab = t; editing = null; draw(); }), body);
+      tabs([["overview", "Overview"], ["certs", "Certificates"], ["results", "Results"], ["accounts", "Accounts"]], tab === "new" ? "certs" : tab === "newresult" ? "results" : tab, (t) => { tab = t; editing = null; draw(); }), body);
   }
   draw();
 });
