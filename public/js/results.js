@@ -3,7 +3,7 @@
 import { h, db, modal } from "./dash.js";
 import { collection, query, where, orderBy, limit, getDocs, doc, addDoc, updateDoc, deleteDoc, serverTimestamp }
   from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
-import { RESULT_LEVELS, SEMESTERS, freshSubjects, calc, sheetNode, printSheet, MAX, PASS } from "./results-view.js";
+import { RESULT_LEVELS, SEMESTERS, freshSubjects, calc, sheetNode, statementNode, printSheet, MAX, PASS } from "./results-view.js";
 
 export const RESULT_STATUS = { draft: "draft", submitted: "with the Dean", approved: "approved, with the Founder", returned: "returned", published: "published" };
 const COLORS = { draft: "#eef2fa;color:#34476e", submitted: "#fff3cf;color:#5c4300", approved: "#e6e0ff;color:#3b2a8a", returned: "#fde2e2;color:#7f1d1d", published: "#dff5e6;color:#14213d" };
@@ -191,4 +191,16 @@ export function deleteResultBtn(r, refresh) {
     if (!confirm(`Delete the result of ${r.nameEn}? This cannot be undone.`)) return;
     await deleteDoc(doc(db, "results", r.id)); refresh();
   } }, "Delete");
+}
+
+// The Statement of Result (Primary, Junior and Senior only; Kindergarten has none).
+export function statementBtn(r) {
+  if (!RESULT_LEVELS[r.level] || !RESULT_LEVELS[r.level].statement) return "";
+  return h("button", { class: "btn gold", onclick: () => {
+    const holder = h("div", { style: "overflow:auto" });
+    const node = statementNode(r);
+    node.style.zoom = String(Math.min(1, (Math.min(innerWidth, 1000) - 64) / 794));
+    holder.append(node);
+    modal(h("div", { class: "acts", style: "margin-bottom:10px" }, h("button", { class: "btn", onclick: () => printSheet(r, "statement") }, "Print / PDF")), holder);
+  } }, "Statement");
 }

@@ -1,5 +1,5 @@
 // Result sheets: subject lists, score maths and drawing. No Firebase in this file, so it can be tested on its own.
-import { gregorian } from "./cert.js";
+import { gregorian, hijri } from "./cert.js";
 
 // Small DOM helper (text only, so names typed by users can never inject HTML).
 export function el(tag, attrs = {}, ...kids) {
@@ -33,14 +33,23 @@ const SENIOR = [S("Q. Memorization", "تحفيظ القرآن"), S("Q. Explanati
   S("Translation", "الترجمة"), S("Literature (English)", "الأدب الإنجليزي"), S("English Language", "اللغة الإنجليزية"), S("Yoruba Language", "اللغة اليوربية"),
   S("Government", "الحكومة"), S("Economics", "الاقتصاد"), S("Computer", "الحاسوب"), S("Mathematics", "الرياضيات"), S("Civic Education", "التربية المدنية")];
 
-// Only these three levels have result sheets. Senior sheets let the teacher add or remove a subject for one student.
+const KG = [S("Qur'an Memorization", "تحفيظ القرآن"), S("Theology", "التوحيد"), S("Arabic Reading", "القراءة"), S("Composition", "الكتابة"), S("Jurisprudence", "الفقه"),
+  S("Writing & Dictation", "الخط والإملاء"), S("Moral (Adab)", "الأدب"), S("Poem", "المحفوظة"), S("Language", "اللغة"), S("Hadith", "الحديث"),
+  S("English Language", "اللغة الإنجليزية"), S("Mathematics", "الرياضيات"), S("Islamic Subject", "المواد الإسلامية"), S("General Subject", "المواد العامة"), S("Punctuality", "الحضور")];
+
+// Only these levels have result sheets. Senior sheets let the teacher add or remove a subject for one student.
 export const RESULT_LEVELS = {
+  kg:      { label: "Kindergarten (Rawdatul Atfal)", abbr: "R.A", titleEn: "Nursery (Rawdatul Atfal) Section", titleAr: "كشف درجات قسم روضة الأطفال",
+    classes: ["Nursery 1", "Nursery 2", "Nursery 3"], subjects: KG, editable: false, statement: null },
   primary: { label: "Primary", abbr: "P.A.I.S", titleEn: "Primary Arabic & Islamic Studies Section", titleAr: "كشف درجات القسم الابتدائي",
-    classes: ["Primary 1", "Primary 2", "Primary 3", "Primary 4", "Primary 5", "Primary 6"], subjects: PRIMARY, editable: false },
+    classes: ["Primary 1", "Primary 2", "Primary 3", "Primary 4", "Primary 5", "Primary 6"], subjects: PRIMARY, editable: false,
+    statement: { en: "PRIMARY LEVEL", ar: "كشف نتائج الامتحان للمرحلة الابتدائية" } },
   junior:  { label: "Junior (JSS)", abbr: "J.A.I.S", titleEn: "Junior Arabic & Islamic Studies Section", titleAr: "كشف درجات القسم الإعدادي",
-    classes: ["JSS 1", "JSS 2", "JSS 3"], subjects: JUNIOR, editable: false },
+    classes: ["JSS 1", "JSS 2", "JSS 3"], subjects: JUNIOR, editable: false,
+    statement: { en: "JUNIOR SECONDARY LEVEL", ar: "كشف نتائج الامتحان للمرحلة الإعدادية" } },
   senior:  { label: "Senior (SSS)", abbr: "S.A.I.S", titleEn: "Senior Arabic & Islamic Studies Section", titleAr: "كشف درجات القسم التوجيهي",
-    classes: ["SSS 1", "SSS 2", "SSS 3"], subjects: SENIOR, editable: true },
+    classes: ["SSS 1", "SSS 2", "SSS 3"], subjects: SENIOR, editable: true,
+    statement: { en: "SENIOR SECONDARY LEVEL", ar: "كشف نتائج الامتحان للمرحلة الثانوية" } },
 };
 export const freshSubjects = (level) => RESULT_LEVELS[level].subjects.map((s) => ({ ...s, test: "", exam: "" }));
 export const SEMESTERS = ["First Semester", "Second Semester"];
@@ -66,6 +75,42 @@ export function calc(r) {
   return { rows, total, max, passTotal: rows.length * PASS, pct, grade: { en: g[1], ar: g[2] }, passed: pct >= 50 };
 }
 
+const STM_CSS = `
+.stm,.stm *{box-sizing:border-box}
+.stm{position:relative;width:794px;height:1123px;background:#fffdf7;color:#14213d;font-family:'EB Garamond','Cormorant Garamond',Georgia,serif;padding:26px 40px 28px;overflow:hidden;margin:0 auto}
+.stm .frame{position:absolute;inset:12px;border:3px double #12294d;pointer-events:none}
+.stm .frame2{position:absolute;inset:20px;border:1px solid #b08a2e;pointer-events:none}
+.stm .ar{font-family:Amiri,serif}
+.stm .hd{text-align:center}
+.stm .nm{font-family:Cinzel,serif;font-weight:700;font-size:29px;letter-spacing:.04em;color:#12294d;line-height:1.1;margin-top:2px}
+.stm .sub{font-size:12px;letter-spacing:.07em;font-weight:600;color:#34476e;margin-top:4px}
+.stm .adr{font-size:11.5px;font-style:italic;color:#4b5b7c;margin-top:2px}
+.stm .rule{height:0;border-top:1.5px solid #12294d;border-bottom:1px solid #b08a2e;margin:8px 0 6px;padding-top:2px}
+.stm .t1{font-family:'Aref Ruqaa',serif;font-weight:700;font-size:22px;color:#12294d;line-height:1.4}
+.stm .t2{font-family:Cinzel,serif;font-weight:700;font-size:17px;letter-spacing:.06em;color:#7a1f2b;margin-top:0}
+.stm .info{display:grid;grid-template-columns:1fr 1fr 1fr;gap:3px 20px;margin:8px 0 7px;font-size:12.5px}.stm .info .w{grid-column:1/-1}
+.stm .info div{display:flex;gap:6px;align-items:baseline;border-bottom:1px solid #9aa6bd;padding:2px 0;min-width:0}
+.stm .info b{font-weight:700;color:#12294d;white-space:nowrap}
+.stm .info span.v{flex:1;text-align:center;font-weight:600;min-width:0}
+.stm .info .a{font-family:Amiri,serif;font-size:14px;color:#12294d;white-space:nowrap}
+.stm table{width:100%;border-collapse:collapse;table-layout:fixed}
+.stm th{background:#12294d;color:#fff;font-size:11px;letter-spacing:.04em;padding:3px 2px;border:1px solid #12294d;font-weight:600;line-height:1.15}
+.stm td{border:1px solid #9aa6bd;padding:0 5px;text-align:center;height:var(--rh);line-height:1}
+.stm td.sj{text-align:left;font-weight:600}.stm td.ja{text-align:right;font-family:Amiri,serif;color:#12294d}
+.stm tr:nth-child(even) td{background:#f4f1e6}
+.stm td.tt{font-weight:700}
+.stm tr.tot td{background:#e8e3cf!important;font-weight:700;border-top:2px solid #12294d}
+.stm .sum{display:grid;grid-template-columns:repeat(5,1fr);border:1.5px solid #12294d;margin-top:8px}
+.stm .sum div{padding:4px 6px;text-align:center;border-right:1px solid #9aa6bd}.stm .sum div:last-child{border-right:0}
+.stm .sum small{display:block;font-size:10.5px;letter-spacing:.06em;color:#4b5b7c;font-weight:600}
+.stm .sum b{font-size:15px;color:#12294d}
+.stm .sg{display:flex;justify-content:space-between;align-items:flex-end;margin-top:10px;gap:10px}
+.stm .sg .s{width:200px;text-align:center;font-size:12px}
+.stm .sg .ln{position:relative;height:38px;border-bottom:1.5px solid #12294d}
+.stm .sg .ln img{position:absolute;left:50%;bottom:2px;transform:translateX(-50%);height:40px}
+.stm .sg .ar{font-size:14px;color:#12294d;font-weight:700}
+.stm .ft{display:flex;justify-content:space-between;font-size:11.5px;color:#34476e;position:absolute;left:40px;right:40px;bottom:36px}.stm .ft.n{bottom:23px}
+`;
 const CSS = `
 .rs,.rs *{box-sizing:border-box}
 .rs{width:100%;max-width:760px;margin:0 auto;background:#eef1f6;padding:22px 18px 26px;font-family:Cairo,'Segoe UI',system-ui,sans-serif;color:#14213d;border-radius:12px}
@@ -94,7 +139,7 @@ const CSS = `
 `;
 export function ensureStyle() {
   if (document.getElementById("rsStyle")) return;
-  const s = document.createElement("style"); s.id = "rsStyle"; s.textContent = CSS; document.head.append(s);
+  const s = document.createElement("style"); s.id = "rsStyle"; s.textContent = CSS + STM_CSS; document.head.append(s);
   if (!document.getElementById("rsFont")) {
     const l = document.createElement("link"); l.id = "rsFont"; l.rel = "stylesheet";
     l.href = "https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700&display=swap"; document.head.append(l);
@@ -166,17 +211,74 @@ export function sheetNode(r, { assets = "" } = {}) {
         el("div", { class: "ar", lang: "ar", dir: "rtl", style: "font-size:15px;margin-top:2px" }, "يُرجى من أولياء الأمور تشجيع الابن المجتهد، وحثّ من يحتاج إلى مزيد من المراجعة."))));
 }
 
-// Prints the sheet on A4 portrait (choose "Save as PDF" in the print window).
-export function printSheet(r) {
+
+const isoOf = (t) => {
+  const d = t && t.toDate ? t.toDate() : new Date();
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+};
+
+// The Statement of Result: a formal one-page record of the same scores, for Primary, Junior and Senior only.
+export function statementNode(r, { assets = "" } = {}) {
+  ensureStyle();
+  const meta = RESULT_LEVELS[r.level], st = meta && meta.statement;
+  if (!st) throw new Error("This level has no statement of result.");
+  const k = calc(r), published = r.status === "published", n = k.rows.length;
+  const rh = Math.max(15, Math.min(25, Math.floor(575 / (n + 1))));
+  const fs = rh >= 23 ? 13.5 : rh >= 20 ? 12.5 : rh >= 17 ? 11.5 : 10.5;
+  const iso = isoOf(r.publishedAt), hj = hijri(iso), gr = gregorian(iso);
+  const tdv = (v) => (v === null ? "—" : v);
+  const rows = k.rows.map((x, i) => el("tr", { style: `font-size:${fs}px` },
+    el("td", {}, i + 1), el("td", { class: "sj" }, x.en), el("td", { class: "ja", lang: "ar", dir: "rtl" }, x.ar),
+    el("td", {}, tdv(x.t)), el("td", {}, tdv(x.e)), el("td", { class: "tt", style: x.got !== null && x.got < PASS ? "color:#b3261e" : "" }, tdv(x.got)),
+    el("td", { style: `font-size:${fs - 1}px` }, x.got === null ? "—" : x.got >= PASS ? "Pass" : "Fail")));
+  const iv = (en, val, ar, w) => el("div", { class: w ? "w" : "" }, el("b", {}, en + ":"), el("span", { class: "v" }, val || "\u00a0"), el("span", { class: "a", lang: "ar", dir: "rtl" }, ar));
+  const sig = (img, ar, en, who) => el("div", { class: "s" }, el("div", { class: "ln" }, img || ""),
+    el("div", { class: "ar", lang: "ar", dir: "rtl" }, ar), el("div", { style: "font-weight:700" }, en), el("div", { style: "font-size:11px;color:#4b5b7c;min-height:13px" }, who || ""));
+  const vis = published ? "visible" : "hidden";
+  return el("div", { class: "stm", style: `--rh:${rh}px` }, el("div", { class: "frame" }), el("div", { class: "frame2" }),
+    el("div", { class: "hd" },
+      el("img", { src: assets + "assets/logo.jpg", alt: "Kashful Ulum College emblem", style: "height:54px;object-fit:contain" }),
+      el("div", { class: "nm" }, "KASHFUL-ULUM COLLEGE"),
+      el("div", { class: "sub" }, "FOR QUR'ANIC MEMORIZATION AND TEACHING OF ARABIC & ISLAMIC STUDIES"),
+      el("div", { class: "adr" }, "Pan African College of Education Street, near Nomadic School, Jangbo Area, Offa, Kwara State, Nigeria."),
+      el("div", { class: "ar", lang: "ar", dir: "rtl", style: "font-size:17px;margin-top:2px;color:#12294d" }, "بِسْمِ اللَّهِ الرَّحْمَنِ الرَّحِيمِ"),
+      el("div", { class: "rule" }),
+      el("div", { class: "t1", lang: "ar", dir: "rtl" }, st.ar),
+      el("div", { class: "t2" }, "STATEMENT OF RESULT — " + st.en)),
+    el("div", { class: "info" },
+      iv("Student's name", (r.nameEn || "") + (r.nameAr ? "  ·  " + r.nameAr : ""), "اسم الطالب", true), iv("Class", r.className, "الصف"),
+      iv("Semester", r.semester, "الفصل"), iv("Session", r.session, "السنة"),
+      iv("Students", r.studentsCount, "العدد"), iv("Position", r.position, "الترتيب")),
+    el("table", {}, el("colgroup", {}, ...[34, 0, 0, 50, 50, 62, 62].map((w) => el("col", { style: w ? `width:${w}px` : "" }))),
+      el("thead", {}, el("tr", {}, el("th", {}, "S/N"), el("th", { style: "text-align:left;padding-left:6px" }, "SUBJECT"), el("th", { class: "ar", style: "text-align:right;padding-right:6px;font-size:13px" }, "المادة"),
+        el("th", {}, "TEST"), el("th", {}, "EXAM"), el("th", {}, "TOTAL /100"), el("th", {}, "REMARK"))),
+      el("tbody", {}, rows, el("tr", { class: "tot", style: `font-size:${fs}px` }, el("td", { colspan: "3", style: "text-align:right;padding-right:10px" }, "TOTAL  ·  المجموع الكلي"),
+        el("td", { colspan: "2" }, `of ${k.max}`), el("td", {}, k.total), el("td", {}, "")))),
+    el("div", { class: "sum" },
+      el("div", {}, el("small", {}, "TOTAL OBTAINABLE"), el("b", {}, k.max)), el("div", {}, el("small", {}, "TOTAL OBTAINED"), el("b", {}, k.total)),
+      el("div", {}, el("small", {}, "PERCENTAGE"), el("b", {}, k.pct + "%")), el("div", {}, el("small", {}, "GRADE"), el("b", {}, k.grade.en + " · " + k.grade.ar)),
+      el("div", {}, el("small", {}, "RESULT"), el("b", { style: `color:${k.passed ? "#1b7a2f" : "#b3261e"}` }, k.passed ? "PASSED · ناجح" : "NOT PASSED"))),
+    el("div", { class: "sg" },
+      sig(null, "توقيع المعلم", "Class Teacher", r.createdByName),
+      sig(null, "عميد الكلية", "Dean", r.reviewedByName),
+      el("img", { src: assets + "assets/stamp.png", alt: "Official school stamp", style: `width:120px;height:62px;object-fit:contain;visibility:${vis}` }),
+      sig(el("img", { src: assets + "assets/sig-founder.png", alt: "Founder signature", style: `visibility:${vis}` }), "المؤسس والمالك", "Founder & Proprietor")),
+    el("div", { class: "ft" }, el("span", {}, `Date of issue: ${hj.en} / ${gr.en}`), el("span", { class: "ar", lang: "ar", dir: "rtl" }, `تاريخ الإصدار: ${hj.ar} الموافق ${gr.ar}`)),
+    el("div", { class: "ft n", style: "justify-content:center;font-size:10.5px;color:#7a879f" }, "Not valid without the College stamp and the Founder's signature."));
+}
+
+// Prints a result sheet (kind "sheet") or the statement (kind "statement") on A4 portrait. Choose "Save as PDF" in the print window.
+export function printSheet(r, kind = "sheet") {
   ensureStyle();
   let area = document.getElementById("printResult");
   if (area) area.remove();
-  area = el("div", { id: "printResult" }, sheetNode(r));
+  const stm = kind === "statement";
+  area = el("div", { id: "printResult" }, stm ? statementNode(r) : sheetNode(r));
   document.body.append(area);
   const st = el("style", { id: "printResultStyle" }, `
 #printResult{display:none}
 @media print{
-  @page{size:A4 portrait;margin:8mm}
+  @page{size:A4 portrait;margin:${stm ? "0" : "8mm"}}
   html,body{margin:0;background:#fff!important}
   body>*:not(#printResult){display:none!important}
   body>#printResult{display:block!important;-webkit-print-color-adjust:exact;print-color-adjust:exact}
@@ -187,7 +289,7 @@ export function printSheet(r) {
   #printResult .sigs,#printResult .note,#printResult .two{break-inside:avoid}
 }`);
   document.head.append(st);
-  const old = document.title; document.title = `Result ${r.nameEn || ""} ${r.className || ""}`.replace(/[^\p{L}\p{N} ._-]/gu, "").trim();
+  const old = document.title; document.title = `${stm ? "Statement of result" : "Result"} ${r.nameEn || ""} ${r.className || ""}`.replace(/[^\p{L}\p{N} ._-]/gu, "").trim();
   const done = () => { document.title = old; area.remove(); st.remove(); removeEventListener("afterprint", done); };
   addEventListener("afterprint", done);
   setTimeout(() => window.print(), 250);

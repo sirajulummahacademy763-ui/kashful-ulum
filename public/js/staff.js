@@ -13,7 +13,7 @@ guard(["staff"], (ctx) => {
     const go = (t) => { tab = t; editing = null; draw(); };
     const mine = ctx.profile.levels || [];
     const head = [h("h1", { style: "margin:0 0 14px" }, `Welcome, ${ctx.name}`),
-      mine.length ? h("p", { style: "color:#34476e;margin:0 0 14px" }, "You teach: " + mine.map((k) => LEVELS[k]?.label || k).join(", "))
+      mine.length ? h("p", { style: "color:#34476e;margin:0 0 14px" }, "You teach: " + mine.map((k) => LEVELS[k]?.label || RESULT_LEVELS[k]?.label || k).join(", "))
                   : h("p", { class: "msg err" }, "The Founder has not given you a class level yet, so you cannot write certificates. Please ask the Founder."),
       tabs([["mine", "My certificates"], ["new", "New certificate"], ["results", "My results"], ["newresult", "New result"]], (editing && tab !== "newresult") ? "new" : tab, go)];
     const canResults = mine.some((k) => RESULT_LEVELS[k]);
@@ -23,7 +23,7 @@ guard(["staff"], (ctx) => {
     } else if (tab === "results") {
       body.append(resultList(results, (r) => [viewResultBtn(r),
         ["draft", "returned"].includes(r.status) ? h("button", { class: "btn", onclick: () => { editing = r; tab = "newresult"; draw(); } }, "Edit") : ""], { showStaff: false }));
-    } else if ((tab === "new" || editing) && mine.length) {
+    } else if ((tab === "new" || editing) && mine.some((k) => LEVELS[k])) {
       body.append(certForm(ctx, editing, () => go("mine")));
     } else {
       const n = (s) => items.filter((c) => c.status === s).length;

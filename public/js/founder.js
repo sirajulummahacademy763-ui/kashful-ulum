@@ -6,7 +6,7 @@ import { collection, query, where, getDocs, doc, setDoc, updateDoc, deleteDoc, s
 import { firebaseConfig } from "./firebase-config.js";
 import { LEVELS } from "./cert.js";
 import { auth } from "./firebase.js";
-import { loadResults, resultForm, resultList, viewResultBtn, returnResultBtn, publishResultBtn, printResultBtn, deleteResultBtn } from "./results.js";
+import { loadResults, resultForm, resultList, viewResultBtn, returnResultBtn, publishResultBtn, printResultBtn, deleteResultBtn, statementBtn } from "./results.js";
 
 // A second Firebase app lets the Founder create an account without being logged out.
 const secondary = () => getAuth(getApps().find((a) => a.name === "secondary") || initializeApp(firebaseConfig, "secondary"));
@@ -31,7 +31,7 @@ guard(["founder"], (ctx) => {
         resultList(ready, (r) => [viewResultBtn(r), publishResultBtn(ctx, r, refresh), returnResultBtn(r, refresh)]),
         h("h2", { style: "font-size:22px;margin:24px 0 10px" }, "All results"),
         resultList(results, (r) => [viewResultBtn(r),
-          r.status === "published" ? printResultBtn(r) : [h("button", { class: "btn line", onclick: () => { editing = r; tab = "newresult"; draw(); } }, "Edit"),
+          r.status === "published" ? [printResultBtn(r), statementBtn(r)] : [h("button", { class: "btn line", onclick: () => { editing = r; tab = "newresult"; draw(); } }, "Edit"),
             ["submitted", "approved"].includes(r.status) ? returnResultBtn(r, refresh) : "", deleteResultBtn(r, refresh)]]));
     } else if (editing) {
       body.append(certForm(ctx, editing, () => { editing = null; tab = "certs"; draw(); }));
@@ -62,7 +62,7 @@ guard(["founder"], (ctx) => {
 
 // Which class levels a teacher may write certificates for.
 const levelBoxes = (selected = []) => h("div", { class: "lvls", style: "display:flex;flex-wrap:wrap;gap:8px 18px" },
-  Object.entries(LEVELS).map(([k, v]) => h("label", { style: "display:flex;gap:8px;align-items:center;font-weight:600" },
+  [...Object.entries(LEVELS), ["kg", { label: "Kindergarten (results only)" }]].map(([k, v]) => h("label", { style: "display:flex;gap:8px;align-items:center;font-weight:600" },
     h("input", { type: "checkbox", value: k, ...(selected.includes(k) ? { checked: "" } : {}), style: "width:22px;height:22px" }), v.label)));
 const pickedLevels = (box) => [...box.querySelectorAll("input:checked")].map((i) => i.value);
 
@@ -82,7 +82,7 @@ async function accountsPanel(ctx, refresh) {
     const name = g("aname"), email = g("aemail"), pass = form.querySelector("#apass").value;
     if (pass.length < 8) return say("The temporary password needs at least 8 characters.", false);
     const levels = role.value === "staff" ? pickedLevels(lvlBox) : [];
-    if (role.value === "staff" && !levels.length) return say("Choose at least one level this teacher teaches: Primary, Junior, Senior or Qur'an Ijazah.", false);
+    if (role.value === "staff" && !levels.length) return say("Choose at least one level this teacher teaches: Primary, Junior, Senior, Qur'an Ijazah or Kindergarten.", false);
     btn.disabled = true;
     try {
       const sa = secondary();
@@ -107,7 +107,7 @@ async function accountsPanel(ctx, refresh) {
   const list = h("div", { class: "list", style: "margin-top:20px" }, users.length ? users.map((u) => h("div", { class: "item" },
     h("div", {}, h("b", {}, u.name || u.email), h("small", {}, `${u.email || ""} · ${u.role === "dean" ? "Dean" : "Staff"}${u.active === false ? " · OFF" : ""}`),
       u.role === "dean" ? "" : h("small", { class: (u.levels || []).length ? "" : "bad-t" },
-        (u.levels || []).length ? "Teaches: " + u.levels.map((k) => LEVELS[k]?.label || k).join(", ") : "No level assigned yet")),
+        (u.levels || []).length ? "Teaches: " + u.levels.map((k) => LEVELS[k]?.label || (k === "kg" ? "Kindergarten" : k)).join(", ") : "No level assigned yet")),
     h("div", { class: "acts" },
       u.role === "dean" ? "" : h("button", { class: "btn line", onclick: () => changeLevels(u) }, "Change level"),
       h("button", { class: "btn line", onclick: async () => { await sendPasswordResetEmail(auth, u.email); say("Password reset email sent to " + u.email, true); } }, "Reset password"),
