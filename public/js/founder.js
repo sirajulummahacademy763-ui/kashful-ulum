@@ -38,10 +38,18 @@ guard(["founder"], (ctx) => {
     } else if (tab === "overview") {
       const wait = items.filter((c) => c.status === "signed");
       const withDean = items.filter((c) => ["submitted", "reviewed"].includes(c.status)).length;
-      body.append(h("div", { class: "stats" }, stat("Signed, ready to issue", wait.length), stat("With the Dean", withDean), stat("Issued", n("issued")), stat("Returned to staff", n("returned")), stat("Drafts", n("draft"))),
+      let nTeach = 0, nDean = 0;
+      try { const us = await getDocs(query(collection(db, "users"), where("role", "in", ["dean", "staff", "teacher"]))); us.forEach((d) => { d.data().role === "dean" ? nDean++ : nTeach++; }); } catch (e) {}
+      const rs = (s) => results.filter((r) => r.status === s).length;
+      const go = (t, nw) => () => { tab = t; editing = null; draw(); };
+      body.append(h("div", { class: "stats" }, stat("Certificates ready to issue", wait.length), stat("Certificates with the Dean", withDean), stat("Certificates issued", n("issued")), stat("Results ready to publish", rs("approved")), stat("Results with the Dean", rs("submitted")), stat("Results published", rs("published")), stat("Teachers", nTeach), stat("Deans", nDean)),
+        h("div", { class: "acts", style: "margin:0 0 18px" },
+          h("button", { class: "btn", onclick: () => { tab = "new"; editing = null; draw(); } }, "New certificate"),
+          h("button", { class: "btn", onclick: () => { tab = "newresult"; editing = null; draw(); } }, "New result"),
+          h("button", { class: "btn line", onclick: go("accounts") }, "Teachers and accounts"),
+          h("a", { class: "btn line", href: "admin.html" }, "Admission applications")),
         h("h2", { style: "font-size:22px" }, "Signed by the Dean, waiting for you"),
-        certList(wait, (c) => [viewBtn(c), issueBtn(ctx, c, refresh), returnBtn(c, refresh)]),
-        h("p", { style: "margin-top:20px" }, h("a", { href: "admin.html" }, "Admission applications")));
+        certList(wait, (c) => [viewBtn(c), issueBtn(ctx, c, refresh), returnBtn(c, refresh)]));
     } else if (tab === "certs") {
       body.append(h("div", { style: "margin-bottom:14px" }, h("button", { class: "btn", onclick: () => { editing = null; tab = "new"; draw(); } }, "New certificate")),
         certList(items, (c) => [viewBtn(c),
