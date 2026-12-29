@@ -29,9 +29,27 @@ export function guard(roles, start) {
   });
 }
 
+const ICONS = {
+  home: "M5 12l-2 0l9 -9l9 9l-2 0 M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2 -2v-7 M9 21v-6a2 2 0 0 1 2 -2h2a2 2 0 0 1 2 2v6",
+  award: "M12 9m-6 0a6 6 0 1 0 12 0a6 6 0 1 0 -12 0 M12 15l3.4 5.89l1.598 -3.233l3.598 .232l-3.4 -5.889 M6.802 12l-3.4 5.89l3.598 -.233l1.598 3.232l3.4 -5.889",
+  file: "M14 3v4a1 1 0 0 0 1 1h4 M17 21h-10a2 2 0 0 1 -2 -2v-14a2 2 0 0 1 2 -2h7l5 5v11a2 2 0 0 1 -2 2z M9 13h6 M9 17h6",
+  users: "M9 7m-4 0a4 4 0 1 0 8 0a4 4 0 1 0 -8 0 M3 21v-2a4 4 0 0 1 4 -4h4a4 4 0 0 1 4 4v2 M16 3.13a4 4 0 0 1 0 7.75 M21 21v-2a4 4 0 0 0 -3 -3.85",
+  pen: "M4 20h4l10.5 -10.5a2.828 2.828 0 1 0 -4 -4l-10.5 10.5v4 M13.5 6.5l4 4",
+  list: "M9 6l11 0 M9 12l11 0 M9 18l11 0 M5 6l0 .01 M5 12l0 .01 M5 18l0 .01",
+  plus: "M12 5l0 14 M5 12l14 0"
+};
+const TAB_ICON = { overview: "home", certs: "award", results: "file", accounts: "users", signature: "pen", all: "list", teachers: "users", mine: "award", new: "plus", newresult: "plus" };
+const SHORT = { "To check and sign": "To sign", "My signature": "Signature", "All certificates": "All certs", "My certificates": "Mine", "New certificate": "New cert", "My results": "Results", "New result": "New result" };
+function icon(name) {
+  const ns = "http://www.w3.org/2000/svg", svg = document.createElementNS(ns, "svg");
+  for (const [k, v] of Object.entries({ viewBox: "0 0 24 24", width: 20, height: 20, fill: "none", stroke: "currentColor", "stroke-width": 2, "stroke-linecap": "round", "stroke-linejoin": "round", "aria-hidden": "true" })) svg.setAttribute(k, v);
+  const p = document.createElementNS(ns, "path"); p.setAttribute("d", ICONS[name] || ICONS.list); svg.append(p);
+  return svg;
+}
 export function tabs(items, current, onPick) {
   return h("div", { class: "tabs" }, items.map(([id, label]) =>
-    h("button", { class: id === current ? "on" : "", onclick: () => onPick(id) }, label)));
+    h("button", { class: id === current ? "on" : "", title: label, onclick: () => onPick(id) },
+      icon(TAB_ICON[id]), h("span", {}, SHORT[label] || label))));
 }
 
 export const stat = (label, value) => h("div", { class: "stat" }, h("small", {}, label.toUpperCase()), h("strong", {}, value));
