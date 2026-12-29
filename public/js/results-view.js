@@ -77,7 +77,7 @@ export function calc(r) {
 
 const STM_CSS = `
 .stm,.stm *{box-sizing:border-box}
-.stm{position:relative;width:794px;height:1123px;background:#fffdf7;color:#14213d;font-family:'EB Garamond','Cormorant Garamond',Georgia,serif;padding:26px 40px 28px;overflow:hidden;margin:0 auto}
+.stm{position:relative;width:794px;height:1123px;background:#fff;color:#14213d;font-family:'EB Garamond','Cormorant Garamond',Georgia,serif;padding:26px 40px 28px;overflow:hidden;margin:0 auto}
 .stm .frame{position:absolute;inset:12px;border:3px double #12294d;pointer-events:none}
 .stm .frame2{position:absolute;inset:20px;border:1px solid #b08a2e;pointer-events:none}
 .stm .ar{font-family:Amiri,serif}
@@ -97,9 +97,9 @@ const STM_CSS = `
 .stm th{background:#12294d;color:#fff;font-size:11px;letter-spacing:.04em;padding:3px 2px;border:1px solid #12294d;font-weight:600;line-height:1.15}
 .stm td{border:1px solid #9aa6bd;padding:0 5px;text-align:center;height:var(--rh);line-height:1}
 .stm td.sj{text-align:left;font-weight:600}.stm td.ja{text-align:right;font-family:Amiri,serif;color:#12294d}
-.stm tr:nth-child(even) td{background:#f4f1e6}
+.stm tr:nth-child(even) td{background:#f3f5fa}
 .stm td.tt{font-weight:700}
-.stm tr.tot td{background:#e8e3cf!important;font-weight:700;border-top:2px solid #12294d}
+.stm tr.tot td{background:#e8eefb!important;font-weight:700;border-top:2px solid #12294d}
 .stm .sum{display:grid;grid-template-columns:repeat(5,1fr);border:1.5px solid #12294d;margin-top:8px}
 .stm .sum div{padding:4px 6px;text-align:center;border-right:1px solid #9aa6bd}.stm .sum div:last-child{border-right:0}
 .stm .sum small{display:block;font-size:10.5px;letter-spacing:.06em;color:#4b5b7c;font-weight:600}
@@ -133,6 +133,33 @@ const CSS = `
 .rs .sigs{display:flex;justify-content:space-between;align-items:flex-end;margin-top:26px;gap:8px}
 .rs .sig{display:flex;flex-direction:column;align-items:center;width:200px;text-align:center}
 .rs .note{margin-top:22px;background:#f6f8fc;border-radius:10px;padding:12px 16px;text-align:center;font-size:13px;color:#34476e;line-height:1.55}
+.rs .iw{display:block}
+.rsp{max-width:none!important;padding:0!important;background:#fff!important;border-radius:0!important}
+.rsp .card{box-shadow:none;border:1px solid #c9d1e3;border-radius:8px;padding:10px 14px;margin-bottom:8px}
+.rsp .head{grid-template-columns:1fr 90px 1fr}.rsp .head img{width:90px!important;height:60px!important}
+.rsp .head .nmen{font-size:14px!important}
+.rsp .h2{display:none}
+.rsp .iw{display:grid;grid-template-columns:1fr 1fr;gap:0 22px}.rsp .iw .w{grid-column:1/-1}
+.rsp .ir{padding:2px 2px;font-size:12px;grid-template-columns:1fr 1.5fr 1fr}.rsp .iv{font-size:13px}.rsp .il.ar{font-size:14px}
+.rsp .th{font-size:10.5px}.rsp .th div{padding:3px 2px}
+.rsp .r{height:var(--rh);font-size:12px}.rsp .r .s{padding:0 8px;align-items:center;line-height:1}.rsp .r .s .ar{font-size:var(--af);line-height:1}.rsp .r .o{font-size:13px}
+.rsp .two{margin-top:6px}.rsp .box{padding:5px 10px;font-size:12px}
+.rsp .sigs{margin-top:2px}.rsp .sig{width:170px}.rsp .sig>div:first-child{height:36px!important}.rsp .sigs img{max-height:36px}.rsp .sigs>img{width:110px!important;height:56px!important}
+.rsp .note{margin-top:4px;padding:4px 12px;font-size:10.5px;line-height:1.35}.rsp .note .ar{font-size:12.5px!important}
+.rsfb{max-width:none!important;padding:0!important;background:#fff!important;border-radius:0!important}
+.rsfb .pg{width:733px;height:1055px;overflow:hidden;break-after:page;display:flex;flex-direction:column;gap:8px}
+.rsfb .pg:last-child{break-after:auto}
+.rsfb .card{box-shadow:none;border:1px solid #c9d1e3;border-radius:12px;margin-bottom:0;padding:14px 18px}
+.rsfb .ribbon{display:none}
+.rsfb .iw{display:grid;grid-template-columns:1fr 1fr;gap:0 24px}.rsfb .iw .w{grid-column:1/-1}
+.rsfb .ir{padding:5px 2px;font-size:13px;grid-template-columns:1fr 1.5fr 1fr}.rsfb .h2{font-size:19px;margin-bottom:6px}.rsfb .h2.sm{font-size:16px;margin-top:14px}
+.rsfb .r{height:var(--rh);font-size:13.5px}.rsfb .r .s{align-items:center;line-height:1}.rsfb .r .s .ar{font-size:var(--af);line-height:1}.rsfb .r .o{font-size:14px}
+.rsfb .sumgrid{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
+.rsfb .tile{border:1px solid #d9deea;border-radius:14px;padding:12px 6px;text-align:center;background:#f6f8fc}.rsfb .tile small{display:block;font-size:11px;color:#4b5b7c;font-weight:600}.rsfb .tile b{font-size:21px}
+.rsfb table.key{width:100%;border-collapse:collapse;font-size:13px}.rsfb table.key td{border:1px solid #d9deea;padding:5px 10px;text-align:center}.rsfb table.key td.ar{font-size:16px;color:#0b3a94}
+.rsfb .runhead{display:flex;justify-content:space-between;align-items:center;padding:10px 16px;font-size:13px}
+.rsfb .sigs{margin-top:0}.rsfb .note{margin-top:8px;font-size:12px}.rsfb .tile{padding:8px 6px}.rsfb .h2.sm{margin-top:8px}
+.rsp .vnote{display:none}.rsp .tcap2{margin-top:6px!important;font-size:14px!important}.rsp .hr{margin:6px 0 6px!important}
 .rs .ribbon{background:#fff3cf;color:#5c4300;font-weight:700;text-align:center;border-radius:10px;padding:8px;margin-bottom:16px;font-size:14px}
 @media (max-width:560px){.rs .head{grid-template-columns:1fr;text-align:center}.rs .head>div{text-align:center!important}.rs .head img{margin:0 auto}
  .rs .th,.rs .r{grid-template-columns:24px minmax(0,1fr) 38px 38px 50px 40px 50px;font-size:12px}.rs .r .s .ar{font-size:14px}.rs .r .s{flex-direction:column;gap:0}.rs .two{grid-template-columns:1fr}.rs .sigs{flex-wrap:wrap;justify-content:center}}
@@ -150,10 +177,10 @@ const dateText = (iso) => { try { return iso ? gregorian(iso).en : "__ / __ / __
 const B = "#0b3a94", O = "#c77700";
 
 // Draws result `r` as a page. published=true shows the Founder's signature and the stamp.
-export function sheetNode(r, { assets = "" } = {}) {
+export function sheetNode(r, { assets = "", print = false } = {}) {
   ensureStyle();
   const meta = RESULT_LEVELS[r.level] || RESULT_LEVELS.primary, k = calc(r), published = r.status === "published";
-  const info = (en, val, ar) => el("div", { class: "ir" }, el("span", { class: "il" }, en), el("span", { class: "iv" }, val), el("span", { class: "il ar", lang: "ar", dir: "rtl" }, ar));
+  const info = (en, val, ar, w) => el("div", { class: "ir" + (w ? " w" : "") }, el("span", { class: "il" }, en), el("span", { class: "iv" }, val), el("span", { class: "il ar", lang: "ar", dir: "rtl" }, ar));
   const name = r.nameAr ? `${r.nameEn || ""}  ·  ${r.nameAr}` : (r.nameEn || "");
   const resultText = k.rows.some((x) => x.got === null) ? "—" : k.passed ? "Passed — ناجح" : "Not passed — لم ينجح";
   const rows = k.rows.map((x, i) => el("div", { class: "r", style: `background:${i % 2 ? "#f6f8fc" : "#fff"}` },
@@ -172,9 +199,11 @@ export function sheetNode(r, { assets = "" } = {}) {
     el("div", { style: "font-weight:700;font-size:13px" }, en), line ? el("div", { style: "font-size:12px;color:#4b5b7c" }, line) : "");
   const sigImg = el("img", { src: assets + "assets/sig-founder.png", alt: "Founder signature", style: `position:absolute;left:50%;bottom:2px;transform:translateX(-50%);height:44px;visibility:${published ? "visible" : "hidden"}` });
   const stamp = el("img", { src: assets + "assets/stamp.png", alt: "Official school stamp", style: `width:150px;height:76px;object-fit:contain;visibility:${published ? "visible" : "hidden"}` });
-  return el("div", { class: "rs" },
-    published ? "" : el("div", { class: "ribbon" }, "DRAFT — not yet published"),
-    el("div", { class: "card" },
+  const nrows = k.rows.length, rh = Math.max(13, Math.min(32, Math.floor(540 / (nrows + 1))));
+  const sigsEl = el("div", { class: "sigs" }, sig(sigImg, "المؤسس والمالك", "Founder & Proprietor"), stamp, sig(null, "توقيع المعلم", "Class Teacher's Signature", r.createdByName || ""));
+  const noteEl = el("div", { class: "note" }, "Parents and guardians are kindly asked to praise a child who does well, and to support one who needs more revision.",
+    el("div", { class: "ar", lang: "ar", dir: "rtl", style: "font-size:15px;margin-top:2px" }, "يُرجى من أولياء الأمور تشجيع الابن المجتهد، وحثّ من يحتاج إلى مزيد من المراجعة."));
+  const card1 = el("div", { class: "card" },
       el("div", { class: "head" },
         el("div", { style: "text-align:left" },
           el("div", { style: `font-family:Cinzel,serif;font-weight:700;font-size:16px;letter-spacing:.03em;color:${B};line-height:1.25` }, "KASHFUL-ULUM COLLEGE"),
@@ -185,18 +214,18 @@ export function sheetNode(r, { assets = "" } = {}) {
           el("div", { style: `font-family:'Aref Ruqaa',serif;font-weight:700;font-size:26px;color:${B};line-height:1.35` }, "كلية كشف العلوم"),
           el("div", { class: "ar", style: "font-size:14px;color:#34476e;line-height:1.5" }, "لتحفيظ القرآن ودراسات العربية والإسلامية"),
           el("div", { class: "ar", style: `font-size:14px;color:${O};font-weight:700` }, "أوفا، ولاية كوارا، نيجيريا"))),
-      el("div", { style: "text-align:center;margin-top:18px;font-weight:700;font-size:17px" }, `Student Report Sheet · ${meta.titleEn}`),
+      el("div", { class: "tcap2", style: "text-align:center;margin-top:18px;font-weight:700;font-size:17px" }, `Student Report Sheet · ${meta.titleEn}`),
       el("div", { class: "ar", lang: "ar", dir: "rtl", style: `text-align:center;font-size:21px;font-weight:700;color:${B};margin-top:2px` }, meta.titleAr),
-      el("div", { style: "height:1px;background:#d9deea;margin:14px 0 16px" }),
+      el("div", { class: "hr", style: "height:1px;background:#d9deea;margin:14px 0 16px" }),
       el("div", { class: "h2" }, "Student Information · ", el("span", { class: "ar", lang: "ar" }, "معلومات الطالب")),
-      info("Name", name, "الاسم"), info("Class", r.className || "", "الصف"),
+      el("div", { class: "iw" }, info("Name", name, "الاسم", true), info("Class", r.className || "", "الصف"),
       info("Semester", r.semester || "", "الفصل الدراسي"), info("Session", r.session || "", "السنة الدراسية"),
       info("No. of students", r.studentsCount || "", "عدد الطلاب"), info("Position", r.position || "", "الترتيب"),
       info("Total score", `${k.total} / ${k.max}`, "المجموع الكلي"), info("Percentage", `${k.pct}%`, "النسبة"),
       info("Grade", k.rows.length ? k.grade.en : "", "التقدير"),
-      info("Final result", el("b", { style: `color:${k.passed ? "#1b7a2f" : "#b3261e"}` }, resultText), "النتيجة النهائية"),
-      el("div", { style: "text-align:center;color:#8a94a8;font-size:12px;margin-top:12px" }, "This result is valid only with the College stamp and signatures. · هذه النتيجة معتمدة بختم الكلية وتوقيعاتها.")),
-    el("div", { class: "card" },
+      info("Final result", el("b", { style: `color:${k.passed ? "#1b7a2f" : "#b3261e"}` }, resultText), "النتيجة النهائية", true)),
+      el("div", { class: "vnote", style: "text-align:center;color:#8a94a8;font-size:12px;margin-top:12px" }, "This result is valid only with the College stamp and signatures. · هذه النتيجة معتمدة بختم الكلية وتوقيعاتها."));
+  const card2 = el("div", { class: "card" },
       el("div", { class: "h2" }, "Result · ", el("span", { class: "ar", lang: "ar" }, "النتيجة")),
       two(), rows,
       el("div", { class: "r", style: "background:#e8eefb;font-weight:700;border-bottom:none;border-radius:0 0 10px 10px" },
@@ -206,9 +235,28 @@ export function sheetNode(r, { assets = "" } = {}) {
       el("div", { class: "two" },
         el("div", { class: "box" }, el("span", {}, el("b", {}, "Holiday begins"), el("br"), el("span", { style: "color:#4b5b7c" }, dateText(r.holidayBegin))), el("span", { class: "ar", lang: "ar", dir: "rtl", style: `font-size:16px;font-weight:700;color:${B}` }, "بداية العطلة")),
         el("div", { class: "box" }, el("span", {}, el("b", {}, "Next semester begins"), el("br"), el("span", { style: "color:#4b5b7c" }, dateText(r.nextSemester))), el("span", { class: "ar", lang: "ar", dir: "rtl", style: `font-size:16px;font-weight:700;color:${B}` }, "بداية الفصل الجديد"))),
-      el("div", { class: "sigs" }, sig(sigImg, "المؤسس والمالك", "Founder & Proprietor"), stamp, sig(null, "توقيع المعلم", "Class Teacher's Signature", r.createdByName || "")),
-      el("div", { class: "note" }, "Parents and guardians are kindly asked to praise a child who does well, and to support one who needs more revision.",
-        el("div", { class: "ar", lang: "ar", dir: "rtl", style: "font-size:15px;margin-top:2px" }, "يُرجى من أولياء الأمور تشجيع الابن المجتهد، وحثّ من يحتاج إلى مزيد من المراجعة."))));
+      print ? "" : [sigsEl, noteEl]);
+  const ribbon = published ? "" : el("div", { class: "ribbon" }, "DRAFT — not yet published");
+  if (!print) return el("div", { class: "rs" }, ribbon, card1, card2);
+
+  // Printing: two A4 pages. FRONT = college, student, summary, grading key, signatures. BACK = the subjects table and dates.
+  const tile = (en, ar, v, c) => el("div", { class: "tile" }, el("small", {}, en, " · ", el("span", { class: "ar", lang: "ar" }, ar)), el("b", { style: c ? `color:${c}` : "" }, v));
+  const keyRows = GRADE_SCALE.map(([min, en, ar], i) => {
+    const hi = i === 0 ? 100 : GRADE_SCALE[i - 1][0] - 0.01;
+    return el("tr", {}, el("td", {}, i === GRADE_SCALE.length - 1 ? `Below ${GRADE_SCALE[i - 1][0] > 50 ? 50 : 50}%` : `${min}% – ${hi === 100 ? 100 : Math.floor(hi)}%`), el("td", {}, en), el("td", { class: "ar", lang: "ar" }, ar));
+  });
+  const summary = el("div", { class: "card" },
+    el("div", { class: "h2" }, "Result Summary · ", el("span", { class: "ar", lang: "ar" }, "ملخص النتيجة")),
+    el("div", { class: "sumgrid" }, tile("Total obtained", "المجموع", `${k.total} / ${k.max}`), tile("Percentage", "النسبة", `${k.pct}%`),
+      tile("Grade", "التقدير", k.rows.length ? k.grade.en : "—"), tile("Result", "النتيجة", resultText.split(" — ")[0], k.passed ? "#1b7a2f" : "#b3261e")),
+    el("div", { class: "h2 sm" }, "Grading key · ", el("span", { class: "ar", lang: "ar" }, "مفتاح التقدير")),
+    el("table", { class: "key" }, el("tbody", {}, keyRows)));
+  const run = el("div", { class: "card runhead" }, el("b", { style: `font-family:Cinzel,serif;color:${B}` }, "KASHFUL-ULUM COLLEGE"),
+    el("span", {}, `${r.nameEn || ""} · ${r.className || ""} · ${r.semester || ""} · ${r.session || ""}`), el("span", { class: "ar", lang: "ar", dir: "rtl", style: `font-weight:700;color:${B}` }, "كلية كشف العلوم"));
+  const rhb = Math.max(15, Math.min(30, Math.floor(700 / (nrows + 1))));
+  return el("div", { class: "rs rsfb", style: `--rh:${rhb}px;--af:${rhb >= 24 ? 16 : rhb >= 19 ? 14 : 12.5}px` },
+    el("div", { class: "pg" }, card1, summary, el("div", { class: "card" }, sigsEl, noteEl)),
+    el("div", { class: "pg" }, run, card2));
 }
 
 
@@ -273,7 +321,7 @@ export function printSheet(r, kind = "sheet") {
   let area = document.getElementById("printResult");
   if (area) area.remove();
   const stm = kind === "statement";
-  area = el("div", { id: "printResult" }, stm ? statementNode(r) : sheetNode(r));
+  area = el("div", { id: "printResult" }, stm ? statementNode(r) : sheetNode(r, { print: true }));
   document.body.append(area);
   const st = el("style", { id: "printResultStyle" }, `
 #printResult{display:none}
@@ -283,10 +331,8 @@ export function printSheet(r, kind = "sheet") {
   body>*:not(#printResult){display:none!important}
   body>#printResult{display:block!important;-webkit-print-color-adjust:exact;print-color-adjust:exact}
   #printResult *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
-  #printResult .rs{max-width:none;padding:0;background:#fff;border-radius:0}
-  #printResult .card{box-shadow:none;border:1px solid #d9deea;margin-bottom:12px;padding:16px 16px}
+  #printResult .rs{width:733px}
   #printResult .ribbon{display:none}
-  #printResult .sigs,#printResult .note,#printResult .two{break-inside:avoid}
 }`);
   document.head.append(st);
   const old = document.title; document.title = `${stm ? "Statement of result" : "Result"} ${r.nameEn || ""} ${r.className || ""}`.replace(/[^\p{L}\p{N} ._-]/gu, "").trim();
