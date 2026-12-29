@@ -200,7 +200,7 @@ export function sheetNode(r, { assets = "", print = false } = {}) {
   const sigImg = el("img", { src: assets + "assets/sig-founder.png", alt: "Founder signature", style: `position:absolute;left:50%;bottom:2px;transform:translateX(-50%);height:44px;visibility:${published ? "visible" : "hidden"}` });
   const stamp = el("img", { src: assets + "assets/stamp.png", alt: "Official school stamp", style: `width:150px;height:76px;object-fit:contain;visibility:${published ? "visible" : "hidden"}` });
   const nrows = k.rows.length, rh = Math.max(13, Math.min(32, Math.floor(540 / (nrows + 1))));
-  const sigsEl = el("div", { class: "sigs" }, sig(sigImg, "المؤسس والمالك", "Founder & Proprietor"), stamp, sig(null, "توقيع المعلم", "Class Teacher's Signature", r.createdByName || ""));
+  const sigsEl = el("div", { class: "sigs" }, sig(sigImg, "المؤسس والمالك", "Founder & Proprietor"), stamp, sig(r.teacherSignature ? el("img", { src: r.teacherSignature, alt: "Teacher signature", style: "position:absolute;left:50%;bottom:2px;transform:translateX(-50%);height:44px;max-width:90%;object-fit:contain" }) : null, "توقيع المعلم", "Class Teacher's Signature", r.createdByName || ""));
   const noteEl = el("div", { class: "note" }, "Parents and guardians are kindly asked to praise a child who does well, and to support one who needs more revision.",
     el("div", { class: "ar", lang: "ar", dir: "rtl", style: "font-size:15px;margin-top:2px" }, "يُرجى من أولياء الأمور تشجيع الابن المجتهد، وحثّ من يحتاج إلى مزيد من المراجعة."));
   const card1 = el("div", { class: "card" },
@@ -307,7 +307,7 @@ export function statementNode(r, { assets = "" } = {}) {
       el("div", {}, el("small", {}, "PERCENTAGE"), el("b", {}, k.pct + "%")), el("div", {}, el("small", {}, "GRADE"), el("b", {}, k.grade.en + " · " + k.grade.ar)),
       el("div", {}, el("small", {}, "RESULT"), el("b", { style: `color:${k.passed ? "#1b7a2f" : "#b3261e"}` }, k.passed ? "PASSED · ناجح" : "NOT PASSED"))),
     el("div", { class: "sg" },
-      sig(null, "توقيع المعلم", "Class Teacher", r.createdByName),
+      sig(r.teacherSignature ? el("img", { src: r.teacherSignature, alt: "Teacher signature" }) : null, "توقيع المعلم", "Class Teacher", r.createdByName),
       sig(null, "عميد الكلية", "Dean", r.reviewedByName),
       el("img", { src: assets + "assets/stamp.png", alt: "Official school stamp", style: `width:120px;height:62px;object-fit:contain;visibility:${vis}` }),
       sig(el("img", { src: assets + "assets/sig-founder.png", alt: "Founder signature", style: `visibility:${vis}` }), "المؤسس والمالك", "Founder & Proprietor")),

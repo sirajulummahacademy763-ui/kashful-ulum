@@ -52,6 +52,39 @@ export function tabs(items, current, onPick) {
       icon(TAB_ICON[id]), h("span", {}, SHORT[label] || label))));
 }
 
+import { cleanSignature } from "./sigclean.js";
+// Photo signature panel (used by teachers). Saves signatures/{uid}; results copy it when saved.
+export function signaturePanel(ctx, current, redraw, note) {
+  const preview = h("div", { style: "min-height:120px;border:2px dashed #b9c6e4;border-radius:12px;background:#fff;display:flex;align-items:center;justify-content:center;padding:12px;margin:12px 0" },
+    current ? h("img", { src: current, alt: "Your signature", style: "max-width:100%;max-height:150px" }) : h("span", { style: "color:#6b7aa0" }, "No signature saved yet"));
+  const msg = h("div", { class: "msg ok hidden" });
+  let fresh = null;
+  const save = h("button", { class: "btn hidden", onclick: async () => {
+    save.disabled = true;
+    try {
+      await setDoc(doc(db, "signatures", ctx.uid), { dataUrl: fresh, name: ctx.name, updatedAt: serverTimestamp() });
+      msg.textContent = "Your signature is saved."; msg.className = "msg ok";
+      setTimeout(redraw, 1200);
+    } catch (e) { msg.textContent = "Could not save: " + e.message; msg.className = "msg err"; save.disabled = false; }
+  } }, "Save this signature");
+  const file = h("input", { type: "file", accept: "image/*", id: "sigfile", onchange: async () => {
+    const f = file.files[0]; if (!f) return;
+    msg.className = "msg ok hidden"; save.className = "btn hidden";
+    preview.replaceChildren(h("span", { style: "color:#6b7aa0" }, "Removing the background..."));
+    try {
+      const r = await cleanSignature(f); fresh = r.dataUrl;
+      preview.replaceChildren(h("img", { src: fresh, alt: "New signature", style: "max-width:100%;max-height:150px" }));
+      save.className = "btn"; save.disabled = false;
+    } catch (e) { preview.replaceChildren(h("span", { class: "msg err" }, e.message)); }
+  } });
+  return h("div", { class: "panel" },
+    h("h2", { style: "font-size:22px;margin:0 0 6px" }, "My signature"),
+    h("p", { style: "color:#34476e;margin:0 0 6px" }, "Sign on plain white paper with a dark pen, then take a clear photo in good light with the signature filling most of the picture. The website removes the paper and keeps only the signature."),
+    h("p", { style: "color:#34476e;margin:0 0 12px" }, note || ""),
+    h("div", { class: "field" }, h("label", { for: "sigfile" }, "Take or choose a photo of your signature"), file),
+    preview, h("div", { class: "acts" }, save), msg);
+}
+
 export const stat = (label, value) => h("div", { class: "stat" }, h("small", {}, label.toUpperCase()), h("strong", {}, value));
 const STATUS_TEXT = { draft: "draft", submitted: "with the Dean", reviewed: "with the Dean", signed: "signed, with the Founder",
   returned: "returned", issued: "issued", revoked: "withdrawn" };

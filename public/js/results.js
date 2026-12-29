@@ -1,7 +1,7 @@
 // Result sheets: the teacher's form, the lists, and the Dean / Founder steps.
 // Flow: teacher writes -> sends to the Dean -> Dean approves or returns -> Founder publishes (only the Founder can publish).
 import { h, db, modal } from "./dash.js";
-import { collection, query, where, orderBy, limit, getDocs, doc, addDoc, updateDoc, deleteDoc, serverTimestamp }
+import { collection, query, where, orderBy, limit, getDocs, getDoc, doc, addDoc, updateDoc, deleteDoc, serverTimestamp }
   from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 import { RESULT_LEVELS, SEMESTERS, freshSubjects, calc, sheetNode, statementNode, printSheet, MAX, PASS } from "./results-view.js";
 
@@ -108,6 +108,10 @@ export function resultForm(ctx, existing, onDone) {
     const status = submit ? "submitted" : (r.status === "returned" ? "returned" : "draft");
     buttons.forEach((b) => (b.disabled = true));
     try {
+      let sg = null;
+      try { const sd = await getDoc(doc(db, "signatures", ctx.uid)); if (sd.exists()) sg = sd.data().dataUrl; } catch (e) {}
+      if (submit && !sg) { buttons.forEach((b) => (b.disabled = false)); return fail("Add your signature first: open the Signature tab, then come back and send this result."); }
+      if (sg) d.teacherSignature = sg;
       if (existing) await updateDoc(doc(db, "results", existing.id), { ...d, status, updatedAt: serverTimestamp() });
       else await addDoc(collection(db, "results"), { ...d, status, createdBy: ctx.uid, createdByName: ctx.name, createdAt: serverTimestamp(), updatedAt: serverTimestamp() });
       onDone();
