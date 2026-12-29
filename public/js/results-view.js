@@ -277,7 +277,7 @@ export function statementNode(r, { assets = "" } = {}) {
   const tdv = (v) => (v === null ? "—" : v);
   const rows = k.rows.map((x, i) => el("tr", { style: `font-size:${fs}px` },
     el("td", {}, i + 1), el("td", { class: "sj" }, x.en), el("td", { class: "ja", lang: "ar", dir: "rtl" }, x.ar),
-    el("td", {}, tdv(x.t)), el("td", {}, tdv(x.e)), el("td", { class: "tt", style: x.got !== null && x.got < PASS ? "color:#b3261e" : "" }, tdv(x.got)),
+    el("td", { class: "tt", style: x.got !== null && x.got < PASS ? "color:#b3261e" : "" }, tdv(x.got)),
     el("td", { style: `font-size:${fs - 1}px` }, x.got === null ? "—" : x.got >= PASS ? "Pass" : "Fail")));
   const iv = (en, val, ar, w) => el("div", { class: w ? "w" : "" }, el("b", {}, en + ":"), el("span", { class: "v" }, val || "\u00a0"), el("span", { class: "a", lang: "ar", dir: "rtl" }, ar));
   const sig = (img, ar, en, who) => el("div", { class: "s" }, el("div", { class: "ln" }, img || ""),
@@ -297,11 +297,11 @@ export function statementNode(r, { assets = "" } = {}) {
       iv("Student's name", (r.nameEn || "") + (r.nameAr ? "  ·  " + r.nameAr : ""), "اسم الطالب", true), iv("Class", r.className, "الصف"),
       iv("Semester", r.semester, "الفصل"), iv("Session", r.session, "السنة"),
       iv("Students", r.studentsCount, "العدد"), iv("Position", r.position, "الترتيب")),
-    el("table", {}, el("colgroup", {}, ...[34, 0, 0, 50, 50, 62, 62].map((w) => el("col", { style: w ? `width:${w}px` : "" }))),
+    el("table", {}, el("colgroup", {}, ...[40, 0, 0, 100, 80].map((w) => el("col", { style: w ? `width:${w}px` : "" }))),
       el("thead", {}, el("tr", {}, el("th", {}, "S/N"), el("th", { style: "text-align:left;padding-left:6px" }, "SUBJECT"), el("th", { class: "ar", style: "text-align:right;padding-right:6px;font-size:13px" }, "المادة"),
-        el("th", {}, "TEST"), el("th", {}, "EXAM"), el("th", {}, "TOTAL /100"), el("th", {}, "REMARK"))),
+        el("th", {}, "OBTAINED /100"), el("th", {}, "REMARK"))),
       el("tbody", {}, rows, el("tr", { class: "tot", style: `font-size:${fs}px` }, el("td", { colspan: "3", style: "text-align:right;padding-right:10px" }, "TOTAL  ·  المجموع الكلي"),
-        el("td", { colspan: "2" }, `of ${k.max}`), el("td", {}, k.total), el("td", {}, "")))),
+        el("td", {}, k.total), el("td", {}, `of ${k.max}`)))),
     el("div", { class: "sum" },
       el("div", {}, el("small", {}, "TOTAL OBTAINABLE"), el("b", {}, k.max)), el("div", {}, el("small", {}, "TOTAL OBTAINED"), el("b", {}, k.total)),
       el("div", {}, el("small", {}, "PERCENTAGE"), el("b", {}, k.pct + "%")), el("div", {}, el("small", {}, "GRADE"), el("b", {}, k.grade.en + " · " + k.grade.ar)),
